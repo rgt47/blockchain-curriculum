@@ -34,10 +34,10 @@ able to:
 - Construct a Merkle tree, produce a logarithmic
   inclusion proof, and verify membership without
   the underlying data.
-- Explain, from the definitions of a finite field
-  and a cyclic group, the elliptic-curve group law
-  and why prime order and discrete-log hardness are
-  what a signature scheme rests on.
+- Carry out arithmetic modulo a prime, describe
+  how points on an elliptic curve are added, and
+  explain why recovering $d$ from $dG$ is the hard
+  problem on which a signature scheme rests.
 - Write the ECDSA signing and verification
   equations, prove that an honest signature
   verifies, and show by direct algebra how nonce
@@ -89,13 +89,12 @@ the historical setting and not the frame.
 The primitives are usually taught as engineering
 artifacts, a matter of invoking a library and
 obtaining a guarantee. For a reader with graduate
-probability and algebra they are better understood
-as mathematical objects with statistical behavior
-that can be measured. A
-cryptographic hash is, to the precision that matters
-here, a random function. An elliptic curve over a
-finite field is a finite abelian group in which one
-direction of arithmetic is easy and its inverse is
+probability they are better understood as
+mathematical objects with statistical behavior that
+can be measured. A cryptographic hash is, to the
+precision that matters here, a random function. An
+elliptic curve supplies a form of arithmetic in
+which one direction is easy and its inverse is
 believed hard. Every security property we shall
 invoke is a statement about the difficulty of a
 search, and the difficulty of a search is a
@@ -166,10 +165,11 @@ consistently thereafter.
   short list of hashes showing that one record
   belongs to it.
 - **Discrete-logarithm problem.** The problem of
-  recovering the scalar $d$ from the point $dG$ in
-  an elliptic-curve group. Its presumed hardness
-  is the wall between a public key and the private
-  key behind it.
+  recovering the whole number $d$ from the curve
+  point $dG$, which is the point $G$ added to
+  itself $d$ times. Its presumed hardness is what
+  prevents a private key from being computed from
+  its public key.
 - **Commitment.** A short value binding a party to
   hidden data (*binding*) while revealing nothing
   about it until it is opened (*hiding*).
@@ -1062,7 +1062,7 @@ attribution be checkable by a party, such as the
 regulator, who trusts none of the coordinators in
 advance. The public-key idea
 [@diffie1976new; @rivest1978method] supplies exactly
-this: a signer holds a private scalar and publishes
+this: a signer holds a private number and publishes
 a corresponding public key, such that anyone can
 verify a signature but only the holder of the
 private key can produce one. A coordinator who signs
@@ -1071,93 +1071,91 @@ authorship of that entry cryptographically checkable,
 and forging an attribution is as hard as the
 discrete-logarithm problem we come to below.
 
-To make that sentence precise rather than
-atmospheric, we need three algebraic objects, and we
-build them from the ground up because they are the
-load-bearing structure beneath every signature in
-this book, and because a reader who takes them on
-faith is in no position to judge a claim made about
-them.
+Four ideas are enough to follow the signatures in this
+book, and none of them requires abstract algebra. They
+are arithmetic with remainders, division modulo a
+prime, a rule for adding points on a curve, and
+repeated addition. We introduce each in turn and then
+check them by computation on a curve small enough to
+enumerate. The appendix [A Short Primer on Clock
+Arithmetic](appendix-algebra.qmd) covers the first
+three more slowly, and this chapter can be read
+without it.
 
-A **finite field** $\mathbb{F}_{p}$, for $p$ prime,
-is the set $\{0, 1, \dots, p-1\}$ with addition and
-multiplication carried out modulo $p$. What earns it
-the name *field* is that every non-zero element has a
-multiplicative inverse: for each $a \neq 0$ there is
-a unique $a^{-1}$ with $a\,a^{-1} \equiv 1 \pmod p$.
-That inverse exists precisely because $p$ is prime,
-so $\gcd(a, p) = 1$ and Bézout's identity supplies
-integers with $a x + p y = 1$, whence $x \equiv
-a^{-1}$. Division is therefore total, exactly as over
-the rationals, and this is the single property that
-makes the curve arithmetic below work: the slope of a
-line is a ratio, and a ratio needs a reciprocal. Over
-$\mathbb{Z}$ modulo a *composite* $n$, some non-zero
-elements have no inverse, division breaks, and the
-construction collapses. Primality is not decoration.
+**Arithmetic with remainders.** Arithmetic *modulo*
+$m$ keeps only the remainder after division by $m$. A
+clock works this way. Seven hours after eight o'clock
+is three o'clock, because $8 + 7 = 15$ leaves
+remainder $3$ on division by $12$. We write
+$15 \bmod 12 = 3$, and we write $a \equiv b \pmod m$
+when $a$ and $b$ leave the same remainder. Addition,
+subtraction, and multiplication work as usual, with
+the remainder taken at the end.
 
-A **group** $(\mathcal{G}, +)$ is a set with one
-associative operation, an identity element, and an
-inverse for every element. It is **abelian** if the
-operation commutes and **cyclic** if some single
-element $G$, the *generator*, produces every element
-by repeated application: $\mathcal{G} = \{0\cdot G,
-1\cdot G, 2\cdot G, \dots\}$, where $k \cdot G$ means
-$G$ combined with itself $k$ times. In a cyclic group
-of order $n$ (the number of elements), $n \cdot G$
-returns to the identity, so the exponents live in
-$\mathbb{Z}_{n}$, the integers modulo $n$. When $n$
-is prime, a theorem of Lagrange guarantees that
-*every* non-identity element is a generator and that
-the group has no non-trivial subgroups, which is why
-cryptographic curves are chosen to have prime order:
-it forecloses an entire family of attacks that pick
-off a small subgroup.
+**Division modulo a prime.** To divide by $a$ is to
+multiply by its *inverse* $a^{-1}$, the number for
+which $a\,a^{-1} \equiv 1 \pmod m$. Modulo $7$, for
+example, the inverse of $3$ is $5$, because
+$3 \times 5 = 15$ leaves remainder $1$. When the
+modulus is prime, every number except zero has an
+inverse. When it is not prime, some numbers have none.
+Modulo $6$, for example, no multiple of $2$ leaves
+remainder $1$. The calculations below divide
+repeatedly, and for that reason they use prime moduli.
 
-Blockchains realize the public-key idea over a group
-whose elements are the points of an elliptic curve.
-The group that matters for Bitcoin and much of
-Ethereum is
-secp256k1: the points $(x, y)$ satisfying
-$y^{2} = x^{3} + 7$ over the prime field
-$\mathbb{F}_{p}$ for a specific 256-bit prime $p$,
-together with a point at infinity $\mathcal{O}$ as
-the identity. These points form a cyclic group of
-prime order $n$, generated by a fixed base point $G$.
-The order $n$ is itself a 256-bit prime, close to but
-not equal to $p$; the distinction between the *field*
-modulus $p$ (which bounds the coordinates) and the
-*group* order $n$ (which bounds the scalars) is a
-persistent source of confusion, and we will keep the
-two moduli visibly separate in the code.
+**Adding points on a curve.** For our purposes an
+elliptic curve is the set of points $(x, y)$ that
+satisfy an equation such as $y^{2} = x^{3} + 7$.
+Bitcoin and much of Ethereum use this equation, with
+the coordinates computed modulo a specific 256-bit
+prime $p$. That curve is called secp256k1. To add two
+points, draw the line through them, find its third
+intersection with the curve, and reflect that point
+across the $x$-axis. To add a point to itself, use the
+tangent line instead. One extra point, the *point at
+infinity* $\mathcal{O}$, plays the role of zero.
+Adding $\mathcal{O}$ to a point leaves the point
+unchanged. Adding a point $(x, y)$ to its mirror image
+$(x, -y)$ gives $\mathcal{O}$.
 
-The group law is geometric: to add two points, draw
-the line through them, find its third intersection
-with the curve, and reflect across the $x$-axis. The
-reflection is what makes the operation a *group*
-rather than a mere "third point" map, because it
-supplies inverses: the inverse of $(x, y)$ is its
-mirror image $(x, -y)$, the line through the two is
-vertical, meets the curve only at those two points
-and at the point at infinity, and so their sum is
-$\mathcal{O}$, the identity, exactly as a group
-demands. Turning the geometry into arithmetic gives
-the formulas the code below uses. For $P \neq Q$ the
-chord has slope
-$$\lambda = \frac{y_{Q} - y_{P}}{x_{Q} - x_{P}},$$
-and for $P = Q$ the chord becomes the tangent, whose
-slope is obtained by implicitly differentiating
-$y^{2} = x^{3} + ax + b$ to get $2y\,\mathrm{d}y =
-(3x^{2}+a)\,\mathrm{d}x$, hence
-$$\lambda = \frac{3x_{P}^{2} + a}{2 y_{P}}.$$
-In either case the third point, reflected, is
-$$x_{R} = \lambda^{2} - x_{P} - x_{Q}, \qquad
-y_{R} = \lambda(x_{P} - x_{R}) - y_{P}.$$
-Every operation in these formulas, including the
-division hidden inside $\lambda$, is carried out in
-$\mathbb{F}_{p}$, which is why we needed a field and
-not merely a ring: the slope is a reciprocal, and
-only a field guarantees it exists.
+The geometric description applies to a curve drawn
+with ordinary real numbers. The computation uses the
+same slope and intersection formulas modulo $p$, and
+the division in the slope is the division just
+described. The formulas are listed in the appendix and
+are coded below as `ec_add()`. Point addition
+resembles ordinary addition in the two respects we
+need. The order of the points does not matter, and
+neither does their grouping, so that
+$(P + Q) + R = P + (Q + R)$. We state these facts
+without proof and check one instance of the second
+numerically.
+
+**Repeated addition.** For a whole number $k$, write
+$kG$ for the point $G$ added to itself $k$ times. The
+multiplier $k$ is called a *scalar*. Counting copies
+of $G$ gives two rules, which we use in every
+signature below:
+$$aG + bG = (a + b)G, \qquad a(bG) = (ab)G.$$
+
+The sequence $G, 2G, 3G, \dots$ eventually reaches
+$\mathcal{O}$ and then repeats. For the fixed base
+point $G$ of secp256k1 this happens after exactly $n$
+steps, where $n$ is a second 256-bit prime. Scalars
+therefore behave like the hours on a clock with $n$
+hours, and we carry out arithmetic on them modulo $n$.
+Two moduli are now in use. The prime $p$ applies to
+the coordinates of points, and the prime $n$ applies
+to scalars. The two are easily confused, and we keep
+them visibly separate in the code.
+
+It matters that $n$ is prime for two reasons. First,
+we can divide by any nonzero scalar, which the signing
+equation below requires. Second, every point other
+than $\mathcal{O}$ takes the full $n$ steps to reach
+$\mathcal{O}$. No point has a shorter cycle that an
+attacker could search more cheaply. Exercise 7
+compares a curve with this property to one without it.
 
 A private key is a scalar $d$; the public key is the
 point $Q = dG$, meaning $G$ added to itself $d$
@@ -1167,8 +1165,8 @@ from the top, double the running point at each step
 and add $G$ where the bit is one, so a 256-bit scalar
 costs about 256 doublings rather than $2^{256}$
 additions. The asymmetry this creates is the whole
-game. Computing $Q = dG$ takes a few hundred group
-operations; recovering $d$ from $Q$ and $G$ is the
+game. Computing $Q = dG$ takes a few hundred point
+additions; recovering $d$ from $Q$ and $G$ is the
 **elliptic-curve discrete logarithm problem**, for
 which the best known algorithms (Pollard's rho and
 its parallel variants) run in time on the order of
@@ -1184,16 +1182,15 @@ multiply the base point by a scalar, infeasible to
 invert, is what separates a public key from its
 private scalar.
 
-To make the group concrete we verify the one axiom
-that is not obvious from the geometry, associativity,
-on a small curve. We take $y^{2} = x^{3} + 7$ over
-$\mathbb{F}_{97}$, which is secp256k1's own curve
-equation shrunk to a field we can enumerate by hand.
-This curve has exactly 79 points including the point
-at infinity, and 79 is prime, so by Lagrange every
-non-identity point generates the whole group and the
-toy group is a faithful structural miniature of the
-real one.
+We now check the grouping rule on a small curve. We
+take $y^{2} = x^{3} + 7$ modulo $97$, which is
+secp256k1's own equation with a modulus small enough
+to enumerate. This curve has exactly 79 points
+including the point at infinity. Because 79 is prime,
+the small curve shares the property described above.
+Repeated addition starting from any point other than
+$\mathcal{O}$ reaches $\mathcal{O}$ after exactly 79
+steps.
 
 ```{r ch02-ecc}
 mod_inv <- function(a, p) {
@@ -1202,7 +1199,7 @@ mod_inv <- function(a, p) {
   stop('no inverse')
 }
 
-# Curve: y^2 = x^3 + a x + b over F_p,
+# Curve: y^2 = x^3 + a x + b modulo p,
 # with the point at infinity as NA.
 ec_add <- function(P, Q, a, p) {
   if (all(is.na(P))) return(Q)
@@ -1220,7 +1217,7 @@ ec_add <- function(P, Q, a, p) {
   c(xr %% p, yr %% p)
 }
 
-p <- 97; a <- 0; b <- 7   # secp256k1's equation, tiny field
+p <- 97; a <- 0; b <- 7   # secp256k1's equation, tiny p
 pts <- do.call(rbind, Filter(Negate(is.null),
   lapply(0:(p - 1), function(x) {
     y2 <- (x^3 + a * x + b) %% p
@@ -1237,12 +1234,14 @@ list(n_points = nrow(pts) + 1L,   # +1 for the point at infinity
      result = lhs)
 ```
 
-Associativity holds: $(P + Q) + R$ equals
-$P + (Q + R)$. With associativity, an identity, and
-inverses (the reflection of a point), the points form
-an abelian group, and scalar multiplication $dG$ is
-well-defined. Inverting it, the discrete-log problem,
-is the hardness the signature scheme rests on.
+The two groupings agree: $(P + Q) + R$ equals
+$P + (Q + R)$. One instance is a check on the code and
+not a proof of the rule. Because the rule holds in
+general, $dG$ has the same value however the additions
+are grouped, and this is what permits the
+double-and-add shortcut. Recovering $d$ from $dG$ is
+the discrete-logarithm problem, and the security of
+the signature scheme rests on its difficulty.
 
 ### ECDSA from the ground up
 
@@ -1250,15 +1249,16 @@ ECDSA is the scheme Bitcoin launched with, and we now
 give it in full, because a reader who cannot write the
 verification equation cannot judge a claim that a
 signature scheme is sound, and judging such claims is
-the entire purpose of this book. Fix the group of
-prime order $n$ with generator $G$. Scalars, the
-private keys and nonces, live in $\mathbb{Z}_{n}$;
-points live on the curve over $\mathbb{F}_{p}$. Write
+the entire purpose of this book. Fix the base point
+$G$, whose multiples reach $\mathcal{O}$ after $n$
+steps, with $n$ prime. Private keys and nonces are
+scalars, so we compute with them modulo $n$.
+Coordinates of points are computed modulo $p$. Write
 $x(\,\cdot\,)$ for the $x$-coordinate of a point,
 reduced modulo $n$.
 
-To **sign** a message digest $m \in \mathbb{Z}_{n}$
-under private key $d$:
+To **sign** a message digest $m$, treated as a number
+modulo $n$, under private key $d$:
 
 1. draw a per-signature nonce $k$ uniformly from
    $\{1, \dots, n-1\}$;
@@ -1269,11 +1269,10 @@ under private key $d$:
    (if $s = 0$, redraw).
 
 The signature is the pair $(r, s)$. Note that both
-$k^{-1}$ and the arithmetic are taken modulo the group
-order $n$, not the field prime $p$: the scalars and
-the coordinates live in different rings, and conflating
-them is the most common implementation error in this
-scheme.
+$k^{-1}$ and the arithmetic are taken modulo $n$, not
+modulo $p$. The scalars and the coordinates have
+different moduli, and conflating them is the most
+common implementation error in this scheme.
 
 To **verify** $(r, s)$ on digest $m$ against public
 key $Q = dG$, compute $w = s^{-1} \bmod n$, then
@@ -1288,7 +1287,8 @@ from the definition of $s$,
 $$s = k^{-1}(m + rd) \;\Longrightarrow\; k = s^{-1}(m
 + rd) = s^{-1}m + s^{-1}rd = u_{1} + u_{2}\,d
 \pmod n.$$
-Multiply both sides by $G$ and use $Q = dG$:
+Multiply both sides by $G$, then apply the two rules
+for repeated addition and $Q = dG$:
 $$kG = (u_{1} + u_{2} d)G = u_{1}G + u_{2}(dG) = u_{1}G
 + u_{2}Q = X.$$
 So $X = kG = R$, their $x$-coordinates agree, and
@@ -1304,7 +1304,7 @@ above; everything else is a transcription of the three
 displayed equations.
 
 ```{r ch02-ecdsa}
-# Toy curve y^2 = x^3 + 7 over F_97; prime group order n = 79.
+# Toy curve y^2 = x^3 + 7 modulo 97, with n = 79.
 n <- 79
 ec_mul <- function(k, P, a, p) {      # double-and-add
   Rr <- c(NA, NA); Acc <- P; k <- k %% n
@@ -1314,7 +1314,7 @@ ec_mul <- function(k, P, a, p) {      # double-and-add
   }
   Rr
 }
-G <- unname(pts[1, ])                  # a generator (order 79)
+G <- unname(pts[1, ])                  # base point
 
 sign_ecdsa <- function(m, d, k) {
   R <- ec_mul(k, G, a, p); r <- R[1] %% n
@@ -1454,30 +1454,32 @@ BLS signatures, named for Boneh, Lynn and Shacham
 [@boneh2001short], push aggregation further still, and
 we treat them honestly as an interface rather than an
 implementation, because the object they rely on, a
-cryptographic pairing, is genuinely beyond the algebra
-this book develops. A **pairing** is a map $e(\cdot,
-\cdot)$ taking two curve points to an element of a
-field that is *bilinear*: $e(aP, bQ) = e(P, Q)^{ab}$.
-That one identity is all we need to read the scheme. A
-BLS signature on message $m$ under key $d$ is the
-single point $\sigma = d\,H(m)$, where $H$ maps the
-message to a curve point, and verification checks
-$$e(\sigma, G) \;\stackrel{?}{=}\; e\bigl(H(m),\,
-Q\bigr),$$
-which holds because bilinearity turns the left side
-into $e(H(m), G)^{d}$ and the right side into
-$e(H(m), G)^{d}$ as well. The payoff is that signatures
-from many signers on the same message *add* as curve
-points into one short signature verifiable against the
-summed public key. This is why BLS is the signature of
-proof-of-stake consensus in @sec-pos, where a single
-block may carry attestations from tens of thousands of
-validators and compressing them into one object is what
-keeps verification tractable. We will use this property;
-we will not build the pairing, and the reader should
-treat its security as an assumption imported from a
-literature we cite rather than a result we prove
-[@boneh2001short].
+cryptographic pairing, is beyond the mathematics this
+book develops. A **pairing** is a function of two
+curve points. For our purposes it does one thing. It
+lets a verifier check that two points were produced
+with the same secret multiplier, without learning the
+multiplier. A BLS signature on message $m$ under key
+$d$ is the single point $\sigma = d\,H(m)$, where $H$
+maps the message to a curve point. The public key is
+$Q = dG$. The verifier uses the pairing to check that
+$\sigma$ is the same multiple of $H(m)$ as $Q$ is of
+$G$.
+
+Signatures from many signers on the same message can
+then be added. By the first rule for repeated
+addition,
+$d_{1}H(m) + d_{2}H(m) = (d_{1} + d_{2})H(m)$, and
+this sum is a valid signature under the summed public
+key $Q_{1} + Q_{2}$. This is why BLS is the signature
+of proof-of-stake consensus in @sec-pos, where a
+single block may carry attestations from tens of
+thousands of validators and compressing them into one
+object is what keeps verification tractable. We will
+use this property; we will not build the pairing, and
+the reader should treat its security as an assumption
+imported from a literature we cite rather than a
+result we prove [@boneh2001short].
 
 ::: {.callout-note icon=false collapse=true}
 ## Check your understanding: why aggregation matters
@@ -1493,7 +1495,7 @@ With independent ECDSA signatures the verifier
 performs 10000 separate verifications and the block
 carries 10000 signatures, roughly 640 KB at 64 bytes
 each. With BLS aggregation the 10000 signatures on
-the shared attestation collapse to one group element
+the shared attestation collapse to one curve point
 and one aggregate public key, verified in a single
 pairing check. The enabling property is linearity of
 the signature scheme in the key and message: BLS (and
@@ -1680,7 +1682,7 @@ can answer only one of the $\lvert C \rvert$ possible
 challenges for a given commitment succeeds with
 probability at most $1 / \lvert C \rvert$. The Schnorr
 protocol below takes the second route, drawing its
-challenge from the whole scalar field, and so attains
+challenge from all $n$ possible scalars, and so attains
 a negligible soundness error in one round with no
 repetition at all; the repetition picture belongs to
 its small-challenge cousins. One chooses whichever
@@ -1727,8 +1729,8 @@ ggplot(sound, aes(t, err)) +
 The abstraction becomes concrete in the oldest and
 cleanest example, the identification protocol of
 Schnorr [@schnorr1991efficient]. Recall the
-elliptic-curve group of the preceding section, with
-base point $G$ of prime order and the
+elliptic curve of the preceding section, with
+base point $G$ and the
 discrete-logarithm problem, recovering $d$ from
 $Q = dG$, believed hard. A prover wishes to convince a
 verifier that she knows the private scalar $d$ behind
@@ -2094,18 +2096,22 @@ primary source.
    this differs from the collision experiment in
    exercise 1.
 
-7. **Group order.** For the toy curve
-   $y^{2} = x^{3} + 7$ over $\mathbb{F}_{97}$,
-   enumerate all points (the chapter's `pts` matrix,
-   plus the point at infinity) and count them. Confirm
-   the count is 79, and since 79 is prime, verify
-   Lagrange's theorem in its strongest form here: the
-   order of *every* non-identity point equals 79, so
-   every point is a generator. Then take the composite-
-   order curve $y^{2} = x^{3} + 2x + 3$ over the same
-   field, show its order is 100, and exhibit a point
-   whose order is a proper divisor of 100. This is the
-   small-subgroup structure that prime order forecloses.
+7. **Counting points and cycles.** For the toy curve
+   $y^{2} = x^{3} + 7$ modulo $97$, enumerate all
+   points (the chapter's `pts` matrix, plus the
+   point at infinity) and count them. Confirm the
+   count is 79. Then start from each point $P$ other
+   than $\mathcal{O}$, compute $P, 2P, 3P, \dots$
+   with `ec_add()`, and record how many steps it
+   takes to reach $\mathcal{O}$. Confirm that the
+   answer is 79 for every starting point. Now repeat
+   the exercise for the curve
+   $y^{2} = x^{3} + 2x + 3$ modulo $97$. Show that
+   it has 100 points, which is not a prime number,
+   and exhibit a point that reaches $\mathcal{O}$ in
+   fewer than 100 steps. Explain why a signature
+   scheme built on such a point would have fewer
+   possible private keys.
 
 8. **ECDSA end to end.** Using the chapter's
    `sign_ecdsa()` and `verify_ecdsa()`, pick your own
@@ -2135,8 +2141,9 @@ To build the cryptography of this chapter by hand:
 
 - **Programming Bitcoin** [@song2019programming], chapters 1 to 3
   ('Finite Fields', 'Elliptic Curves', 'Elliptic Curve Cryptography'),
-  which construct in code exactly the group law and signature scheme
-  derived in @sec-crypto.
+  which construct the curve arithmetic and signature scheme of
+  @sec-crypto in code. These chapters develop more of the underlying
+  algebra than this book requires.
 - **Bitcoin and Cryptocurrency Technologies** [@narayanan2016bitcoin],
   chapter 1, for hash pointers, Merkle trees, and digital signatures.
 - **Grokking Bitcoin** [@rosenberg2019grokking], chapter 2

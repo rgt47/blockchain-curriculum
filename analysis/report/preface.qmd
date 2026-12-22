@@ -17,7 +17,7 @@ public health. We had in mind, in particular, the students
 of the biostatistics and epidemiology programs at UC San
 Diego's school of public health. The reader we
 imagine has a first course in probability, some comfort
-with algebraic structure, and working R. What such a
+with high-school algebra, and working R. What such a
 reader brings to this subject is, in our view, an unusual
 advantage, and the book is organized to exploit it.
 Nakamoto consensus is a statement about the tail
@@ -245,8 +245,12 @@ skeptically.
 ## Prerequisites and companion material
 
 We assume a first graduate course in probability, comfort
-with groups and finite fields at the level of a good
-undergraduate algebra course, and R at a working level.
+with high-school algebra, and R at a working level. No
+abstract algebra is required. @sec-crypto introduces the
+arithmetic that digital signatures need, and the appendix
+[A Short Primer on Clock Arithmetic](appendix-algebra.qmd)
+presents the same material more slowly.
+
 The `source-rmd/` directory accompanying the book
 contains the self-study curriculum and a fully runnable R
 companion from which much of the book's tested code is
