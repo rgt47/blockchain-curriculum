@@ -117,9 +117,10 @@ them here and use them consistently thereafter.
   finalized, thereby converting the probabilistic
   guarantee into the accountable one.
 - **Sortition.** The random selection of validators for
-  a consensus duty, drawn in proportion to stake. It is
-  a weighted lottery, and in statistical terms it is
-  sampling with probability proportional to size.
+  a consensus duty, commonly drawn in proportion to
+  stake. It is then a weighted lottery, and in
+  statistical terms it is sampling with probability
+  proportional to size.
 - **Committee.** The random subset of validators that
   sortition selects to attest to a given block. The
   committee stands in for the whole validator set so
@@ -176,9 +177,9 @@ into a statistical object the reader can interrogate.
 
 **1. Cost of attack is capital at risk, and the
 structure of the risk matters more than the headline
-number.** A proof-of-work attacker rents hash power
-for an attack window and recovers most of the outlay
-afterwards, so the cost is an operating expense. A
+number.** A proof-of-work attacker rents hash power for
+an attack window, so the cost is an operating expense,
+partly offset by block rewards. A
 proof-of-stake attacker must post a bond that
 slashing can destroy, so the cost is the attacker's
 own capital placed inside the blast radius. The two
@@ -501,7 +502,7 @@ weak-subjectivity attacks (in which an adversary
 rewrites history from far in the past, exploiting that
 staked capital, unlike burned energy, leaves no
 external trace) require out-of-band checkpoints to
-defend, and the same capital can be levered across
+defend, and the same capital can be pledged to several
 services through restaking. 'More secure' is only
 meaningful once one names the threat model, the
 assumption, and the cost of violating it.
@@ -515,14 +516,14 @@ The accountable-safety result gives a lower bound on
 the cost of reverting finalized history: at least one
 third of total stake is slashed. We can now make the
 proof-of-work versus proof-of-stake contrast concrete.
-The following helper is reused verbatim from the
-verified companion; the numbers are illustrative but
-the *structure* is the lesson.
+The proof-of-work helper is the one used in
+@sec-security; the numbers are illustrative but the
+*structure* is the lesson.
 
 ```{r ch09-cost}
 pow_attack_cost <- function(network_hashrate_ths, hours,
-                            rent_per_ths_hour) {
-  0.51 * network_hashrate_ths * hours * rent_per_ths_hour
+                            rent_per_ths_hour, multiple = 1) {
+  multiple * network_hashrate_ths * hours * rent_per_ths_hour
 }
 pos_attack_cost <- function(total_staked_usd, slash_fraction = 1) {
   0.34 * total_staked_usd * slash_fraction
@@ -533,11 +534,12 @@ c(pow = pow_attack_cost(4e8, 6, 0.02),
 ```
 
 Read the two functions as models, not as quotes. The
-proof-of-work cost is a *flow*: rent $51\%$ of the
-hash rate for the duration of the attack window, an
-operating expense the attacker recovers most of once
-the rented hardware is returned. The proof-of-stake
-cost is a *stock*: acquire roughly a third of the
+proof-of-work cost is a *flow*: an outside attacker
+rents slightly more than the honest hash rate for the
+duration of the attack window, an operating expense
+partly offset by the block rewards collected on the
+winning chain. The proof-of-stake cost is a *stock*:
+acquire roughly a third of the
 staked capital and then lose it to slashing when the
 equivocation is detected. The coefficient $0.34$ is
 not decoration; it is the one-third overlap from the
@@ -564,7 +566,7 @@ posted bond.
 |-----------|---------------|----------------|
 | **Scarce resource** | External hash power: energy and hardware | Internal bonded capital, in the chain's own unit |
 | **Cost structure** | Flow: rent hash power for the attack window | Stock: post a bond the protocol can destroy |
-| **Attack cost recovery** | Mostly recovered; the rented hardware is returned | Self-inflicted; the bond is slashed and gone |
+| **Attack cost recovery** | Rent is spent, partly offset by block rewards; no capital is destroyed by the protocol | Self-inflicted; the bond is slashed and gone |
 | **Finality character** | Probabilistic; reversal risk decays with depth | Accountable; conflicting finality slashes a third of stake |
 | **Energy** | Large and recurring | Negligible |
 | **Consortium analogue** | No natural counterpart | Contractual and reputational penalty on a named party |
@@ -616,19 +618,30 @@ number.
 ## Committee sampling as weighted sortition
 
 A validator set may number in the hundreds of
-thousands. Having every validator attest to every
-block does not scale, so protocols delegate each slot
-to a *committee*, a random subset drawn in proportion
-to stake. This is sortition, and sortition is weighted
-sampling of a kind the reader has already met.
+thousands. Having every validator attest to every block
+does not scale, so protocols delegate each slot to a
+*committee*, a random subset of the validators. In the
+design we analyze here, the subset is drawn in
+proportion to stake. This is sortition, and sortition is
+weighted sampling of a kind the reader has already met.
 Selecting a validator with probability proportional to
 its stake is precisely probability-proportional-to-size
 sampling, the design a survey statistician reaches for
-when the sampling units are hospitals of unequal
-census or clusters of unequal size. The protocol is,
-in effect, drawing a PPS sample of the validator
-population every slot, and the security of the scheme
-rests on the representativeness of that sample. But how
+when the sampling units are hospitals of unequal census
+or clusters of unequal size. Such a protocol is, in
+effect, drawing a PPS sample of the validator population
+every slot.
+
+Ethereum's attestation committees follow a different
+rule. The protocol assigns validators to committees by a
+uniform shuffle, and it then weights the votes by each
+validator's balance. Unequal balances reduce the
+effective size of such a sample, which a survey
+statistician will recognize as a design effect. The
+calculation below applies to the proportional draw.
+
+Under either rule, the security of the scheme rests on
+the representativeness of that sample. But how
 faithfully can a sample of a few hundred seats stand in
 for a population of hundreds of thousands? The question
 is a concentration question, and it has a textbook
@@ -646,7 +659,7 @@ caveat that keeps each row honest.
 |---------|-----------------|----------------|--------|
 | **Population units** | Sites or clusters of unequal size | Validators of unequal bond | Validators may collude; survey units do not |
 | **Size measure** | Enrollment or census count | Staked capital | Stake concentrates far more than a census |
-| **PPS draw** | Sites drawn proportional to size | Committee seats drawn proportional to stake | The committee is redrawn every slot |
+| **PPS draw** | Sites drawn proportional to size | Committee seats drawn proportional to stake | Ethereum instead shuffles uniformly and weights votes by balance |
 | **Estimator reliability** | Sample mean concentrates around the population | Honest committee share concentrates (Hoeffding) | The bound assumes independent seats and a fixed honest fraction |
 
 Suppose a fraction $\pi$ of total stake is honest.
@@ -1006,32 +1019,41 @@ the protocol that introduced the practice to Ethereum
 [@eigenlayer2023], lets capital already bonded to
 secure the base chain be *rehypothecated* to secure
 additional services, called actively validated
-services (AVSs). Each additional service carries its
-own slashing conditions, so the same bond is now
-exposed to slashing from several sources at once.
-Marketed as extra yield on idle-looking collateral, it
-is, in the language the reader already owns,
-*leverage*: one unit of capital backing several
-liabilities. It is also, and more usefully for us, the
-reinsurer's situation exactly, one reserve written
-against many policies that may or may not fail
-together, and leverage together with a shared shock is
-a correlated-liquidation problem.
+services (AVSs). Each additional service carries its own
+slashing conditions. In the original design the same
+bond was therefore exposed to slashing from several
+sources at once. A later revision of the protocol
+assigns each portion of an operator's slashable stake to
+only one service at a time [@eigenlayer2024elip002]. An
+operator who serves several services must then divide
+the stake among them.
+
+The division protects one service from a penalty imposed
+by another. It does not remove a shared shock, since one
+event can cause several services to slash their portions
+together. Marketed as extra yield on idle-looking
+collateral, restaking still ties one operator's capital
+to several liabilities. In the original design this was
+*leverage*, one unit of capital backing several
+liabilities at once. In both designs it is the
+reinsurer's situation: one reserve written against many
+policies that may or may not fail together. A shared
+shock then produces a correlated-liquidation problem.
 
 The shape of the exposure is worth drawing.
-@fig-restaking-rehypothecation places one bonded pool
-at the center, rehypothecated outward to secure
-several services at once, and a single correlated
-shock that can strike all of them together. The
-arrows outward are the leverage; the red arc is the
-dependence the yield calculation never mentions.
+@fig-restaking-rehypothecation places one staked pool at
+the center, pledged outward to secure several services,
+and a single correlated shock that can strike all of
+them together. The arrows outward are the commitments;
+the red arc is the dependence the yield calculation
+never mentions.
 
 ```{r}
 #| label: fig-restaking-rehypothecation
-#| fig-cap: 'Restaking rehypothecates one bonded pool to secure several services at once, so a single correlated shock can slash the same capital from several directions together. It is the situation of a reinsurer: one reserve written against many liabilities that may fail together.'
+#| fig-cap: 'Restaking pledges one staked pool to several services, so a single correlated shock can slash the pool from several directions together. Where the protocol assigns each portion of stake to one service, the portions can still be lost together. It is the situation of a reinsurer: one reserve written against many liabilities that may fail together.'
 #| fig-width: 6.2
 #| fig-height: 4
-pool <- tibble::tibble(x = 0, y = 0, label = 'One\nstaked\nbond')
+pool <- tibble::tibble(x = 0, y = 0, label = 'One\nstaked\npool')
 svc <- tibble::tibble(
   x = c(2.4, 2.4, 2.4),
   y = c(1.4, 0, -1.4),
@@ -1069,7 +1091,9 @@ The systemic risk is not the marginal slashing
 probability of any one service; we may fix that at a
 modest level and set it aside. The risk lives in the
 *joint* tail, the probability that many services slash
-the same bond in the same event. Whether that tail is
+in the same event. The simulation below divides one pool
+equally among the services, so the loss is the share of
+services that slash. Whether that tail is
 thin or fat is governed entirely by the correlation
 between slashing events, a parameter the yield
 calculation omits. We model it with a Gaussian copula,
@@ -1305,8 +1329,9 @@ exactly the kind that licenses a well-designed
 survey sample. The governing quantity is the
 committee size, not the size of the validator set,
 and the guarantee should be quoted as a tail bound
-and never as a promise. Third, restaking is
-leverage, and its danger lives entirely in the joint
+and never as a promise. Third, restaking ties one pool
+of capital to several liabilities, and its danger lives
+entirely in the joint
 tail. At a fixed marginal slashing probability,
 correlation moves the risk into the tail exactly as
 it does for a reinsurer, or for a multi-site trial
@@ -1405,8 +1430,8 @@ academic sources in Further reading are primary. For background:
   provably-secure proof-of-stake family. Read it for the
   style of guarantee: a formal reduction to
   honest-majority-of-stake under an explicit network and
-  adversary model, in the tradition of
-  @garay2015backbone.
+  adversary model, in the
+  tradition of @garay2015backbone.
 - @eigenlayer2023 is the restaking whitepaper. Read it
   for the mechanism (rehypothecation of stake to secure
   AVSs) and read it *adversarially* for the correlation

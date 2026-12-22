@@ -77,19 +77,28 @@ is plain, since the delay is, at least in
 principle, engineered out.
 
 The honest cautionary case is the World Bank's
-Pandemic Emergency Financing Facility, whose
-catastrophe bonds were issued in 2017 with exactly
-this structure. When the Ebola epidemic of 2018 and
-2019 spread through the eastern Democratic Republic
-of the Congo, those triggers proved too conservative.
-The bonds required, among other conditions, a
-threshold of confirmed deaths together with a
-minimum outbreak growth rate sustained over a fixed
-window. Payout was delayed for months and, when it
-came, was partial and late relative to the need. The lesson is
-precise, and it is not that the plumbing failed.
-The capital transfer, once triggered, worked as
-written. What was problematic was the trigger
+Pandemic Emergency Financing Facility. It combined a
+cash window, released by decision of a steering
+body, with an insurance window. The insurance window
+was funded by catastrophe bonds and swaps issued in
+2017 with exactly this structure.
+
+In 2018 an Ebola epidemic began in the eastern
+Democratic Republic of the Congo. The trigger for
+Ebola required 250 confirmed deaths, a level the
+epidemic reached by December 2018. It also required
+at least 20 deaths in a second country
+[@jonas2019pandemic]. That condition was not met,
+and the bonds paid nothing for the epidemic. The
+facility did send 61.4 million dollars for two Ebola
+outbreaks in the country, but the money came from
+the cash window [@worldbank2020pef]. The insurance
+window paid only once, when it released 195.84
+million dollars for COVID-19 in April 2020.
+
+The lesson is precise, and it is not that the
+plumbing failed. The contract did what its terms
+specified. What was problematic was the trigger
 itself: the choice of index, the thresholds, the
 data feed that measured them, and the lag those
 choices imposed. We shall take this as the
@@ -613,15 +622,14 @@ c(il_2x = il(2), il_4x = il(4), il_half = il(0.5))
 ```
 
 The loss is zero at $r = 1$, negative on either
-side, and symmetric in $\log r$: doubling
-($r = 2$) and halving ($r = 1/2$) cost the same,
-about two percent, because $\mathrm{IL}(r) =
-\mathrm{IL}(1/r)$, a fact the reader can verify
-directly from the formula. A four-fold move costs
-about six percent. These are not catastrophic
-numbers, which is precisely why the loss is
-survivable when fee income is adequate and ruinous
-when it is not.
+side, and symmetric in $\log r$: doubling ($r = 2$)
+and halving ($r = 1/2$) cost the same, 5.7 percent,
+because $\mathrm{IL}(r) = \mathrm{IL}(1/r)$, a fact
+the reader can verify directly from the formula. A
+four-fold move costs 20 percent. At a fee yield of
+five percent a year, a doubling costs more than a
+full year of fees. The loss is survivable when fee
+income is adequate and ruinous when it is not.
 
 ::: {.callout-important}
 ## The skeptic's reflex: 'impermanent loss is impermanent'
@@ -637,12 +645,18 @@ non-degenerate price process the LP realizes a
 negative $\mathbb{E}[\mathrm{IL}]$ relative to
 holding, because $\mathrm{IL}(r) \le 0$ pointwise
 and equals zero only on a measure-zero set. A more
-honest name, now common in the literature, is
-'loss versus rebalancing', or simply the cost of
-being short gamma. Once it is renamed the matter is
-clear: the provider is selling volatility and must
-be paid the premium in fees, or the position is
-losing.
+direct description is the cost of being short gamma.
+The provider is selling volatility and must be paid
+the premium in fees, or the position is losing.
+
+A related measure, 'loss versus rebalancing', is
+sometimes treated as a synonym, but its benchmark
+differs [@milionis2022lvr]. Impermanent loss
+compares the position with holding the initial
+assets unchanged. Loss versus rebalancing compares
+it with a portfolio that is continually traded, at
+outside market prices, to hold the same amount of
+the risky asset as the pool.
 :::
 
 ::: {.callout-note icon=false collapse=true}
@@ -895,12 +909,13 @@ surveillance sources, or a multi-day average of
 reported cases, is the equivalent of a TWAP, more
 costly to move but slower to respond. This is
 precisely the tension the World Bank's bonds
-resolved, in the event, on the side of slowness.
-The conservative multi-condition trigger was a
-manipulation-resistant estimator purchased at the
-price of a delayed and partial payout, and whether
-that was the right trade is a question of estimator
-design, not of blockchain engineering.
+resolved, in the event, on the side of caution. The
+multi-condition trigger was resistant to false
+alarms and to manipulation. It also paid nothing for
+an epidemic that had exceeded 250 deaths in one
+country. Whether that was the right trade is a
+question of estimator design, not of blockchain
+engineering.
 
 ## Stablecoins
 
@@ -1487,11 +1502,15 @@ the price barely moves ($r = 1$) impermanent loss
 is zero and every basis point of fee is profit.
 As the price move grows the IL cost rises
 quadratically at first and overwhelms a thin fee
-yield: at a five-percent fee environment a
-fifty-percent price move already leaves the
-provider behind a simple hold, whereas the same
-move is survived comfortably when fees run at
-twenty percent. The break-even is the locus where
+yield. At a five-percent annual fee yield, a
+fifty-percent price move leaves the provider 1.6
+percent behind a simple hold. At a twenty-percent
+yield the same move still leaves a loss of 0.4
+percent, because thirty days of fees contribute 1.6
+percent against an impermanent loss of 2.0 percent.
+The annual fee yield would have to reach 24.6
+percent for the position to break even. The
+break-even is the locus where
 the two columns cancel, and it is the only number
 that matters for the decision. Notice what is
 absent: any governance-token emission. Had the

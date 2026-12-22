@@ -611,39 +611,54 @@ introduced the hash-tree construction, turns a list
 of records into a single digest, the root, such
 that membership of any one record can be proven
 with a number of hashes logarithmic in the list
-length. Leaves are the
-hashes of the records; each internal node is the
-hash of its two children concatenated; the root is
-the hash at the top. Two facts make the structure
+length. Each leaf is the hash of a record. Each
+internal node is the hash of its two children
+concatenated. The root is the hash at the top. The
+input to every hash also carries a short tag that
+marks it as a leaf or as an internal node. Two facts make the structure
 useful, and both follow from the hash properties
 above. First, the root is a binding commitment:
 changing any record changes its leaf, which by
 collision resistance changes every ancestor up to
 the root. Second, proving that a record is in the
 tree requires revealing only the sibling hash at
-each level, $\lceil \log_2 m \rceil$ hashes for $m$
-leaves, not the other $m - 1$ records.
+each level. That is at most $\lceil \log_2 m \rceil$
+hashes for $m$ leaves, not the other $m - 1$ records.
 
 We implement the tree with the same `h()` from
-above. When a level has an odd number of nodes we
-duplicate the last one, the common convention that
-keeps the tree binary. This code is self-contained
-and additional to the verified companion blocks.
+above. Two details of the construction matter for
+security. First, the tags `'leaf|'` and `'node|'`
+keep the two kinds of input apart, so that an
+internal node cannot be presented as a record.
+Second, when a level has an odd number of nodes, the
+last one passes unchanged to the next level. A common
+alternative hashes the last node with a copy of
+itself. Under that rule the records (a, b, c) and
+(a, b, c, c) have the same root, and an added record
+would go undetected. The certificate transparency
+standard adopts the same two safeguards, with single
+bytes in place of our text tags [@rfc6962]. This code
+is self-contained and additional to the verified
+companion blocks.
 
 ```{r ch02-merkle-build}
-hash_pair <- function(a, b) h(paste0(a, b))
+h_leaf <- function(x) h(paste0('leaf|', x))
+hash_pair <- function(a, b) h(paste0('node|', a, b))
+
+next_level <- function(level) {
+  m <- length(level)
+  # an unpaired last node moves up unchanged, because
+  # duplicating it would hide a repeated record
+  vapply(seq(1, m, by = 2), function(i) {
+    if (i == m) level[i]
+    else hash_pair(level[i], level[i + 1])
+  }, character(1))
+}
 
 merkle_root <- function(leaves) {
-  level <- vapply(leaves, h, character(1))
-  while (length(level) > 1) {
-    if (length(level) %% 2 == 1) {
-      level <- c(level, level[length(level)])
-    }
-    idx <- seq(1, length(level), by = 2)
-    level <- vapply(idx,
-      function(i) hash_pair(level[i], level[i + 1]),
-      character(1))
-  }
+  stopifnot(length(leaves) > 0)
+  level <- vapply(leaves, h_leaf, character(1))
+  while (length(level) > 1) level <- next_level(level)
   unname(level)
 }
 
@@ -660,41 +675,34 @@ record without the whole database? This is what the
 inclusion proof provides. To prove that
 `records[k]` is committed, we walk from its leaf to
 the root, recording at each level the sibling hash
-and whether it sits to the left or the right. The
+and whether it sits to the left or the right. A node
+that moved up unpaired has no sibling at that level,
+and the proof then records nothing for it. The
 verifier replays that walk from the leaf hash and
 checks that it reconstructs the published root.
 
 ```{r ch02-merkle-proof}
 merkle_proof <- function(leaves, index) {
-  level <- vapply(leaves, h, character(1))
+  level <- vapply(leaves, h_leaf, character(1))
   proof <- list()
   i <- index
   while (length(level) > 1) {
-    if (length(level) %% 2 == 1) {
-      level <- c(level, level[length(level)])
-    }
     # sibling is to the right of an odd (left) node,
     # to the left of an even (right) node
-    if (i %% 2 == 1) {
+    sib <- if (i %% 2 == 1) i + 1 else i - 1
+    if (sib <= length(level)) {
       proof[[length(proof) + 1]] <-
-        list(hash = unname(level[i + 1]),
-             side = 'right')
-    } else {
-      proof[[length(proof) + 1]] <-
-        list(hash = unname(level[i - 1]),
-             side = 'left')
+        list(hash = unname(level[sib]),
+             side = if (sib > i) 'right' else 'left')
     }
-    idx <- seq(1, length(level), by = 2)
-    level <- vapply(idx,
-      function(j) hash_pair(level[j], level[j + 1]),
-      character(1))
+    level <- next_level(level)
     i <- (i + 1) %/% 2
   }
   proof
 }
 
 merkle_verify <- function(leaf, proof, root) {
-  acc <- h(leaf)
+  acc <- h_leaf(leaf)
   for (step in proof) {
     acc <- if (step$side == 'right')
              hash_pair(acc, step$hash)
@@ -704,10 +712,10 @@ merkle_verify <- function(leaf, proof, root) {
 }
 ```
 
-We now demonstrate the three properties that make
-the structure worth its complexity: every genuine
-record verifies, a proof is logarithmic in size,
-and a forged record fails.
+We now demonstrate four properties of the structure.
+Every genuine record verifies, a proof is logarithmic
+in size, a forged record fails, and an added record
+changes the root.
 
 ```{r ch02-merkle-demo}
 proof_3 <- merkle_proof(records, 3)
@@ -722,22 +730,33 @@ c(all_leaves_verify = all(all_verify),
   log2_leaves = log2(length(records)),
   forged_leaf_verifies =
     merkle_verify('trial-record-forged',
-                  proof_3, root))
+                  proof_3, root),
+  copy_changes_root =
+    merkle_root(records[c(1:3, 3)]) !=
+      merkle_root(records[1:3]))
 ```
 
 Every one of the eight records verifies against the
-root; the proof for a leaf is three hashes long,
-matching $\log_2 8 = 3$; and a forged record
-presented with a genuine proof fails, because its
-leaf hash does not reconstruct the root. A light
+root. The proof for a leaf is three hashes long,
+matching $\log_2 8 = 3$. A forged record presented
+with a genuine proof fails, because its leaf hash
+does not reconstruct the root. Repeating the last of
+three records also changes the root. A light
 client holding only the 256-bit root can therefore
 confirm that a specific record belongs to a
-committed set of any size, receiving only
-$\log_2 m$ hashes and none of the other records.
+committed set of any size, receiving at most
+$\lceil \log_2 m \rceil$ hashes and none of the other
+records.
 That is the whole basis of simplified payment
 verification in Bitcoin, where a wallet verifies
 that a transaction is in a block using the block
 header's Merkle root without downloading the block.
+Bitcoin's own tree has neither safeguard. It
+duplicates the last node and does not tag its inputs.
+The duplication caused a vulnerability reported in
+2012, by which a valid block could be made to appear
+invalid [@optechmerkle]. Exercise 4 examines both
+weaknesses.
 
 The proof path is easier seen than described. In
 @fig-merkle-proof we draw the eight-leaf tree of
@@ -1391,18 +1410,26 @@ and the key (the construction of RFC 6979), so that the
 same message never produces two nonces and a broken
 generator cannot produce a predictable one.
 
-One further wrinkle Bitcoin had to patch is
-**malleability**. If $(r, s)$ verifies, so does
-$(r,\,n - s)$: negating $s$ leaves the verification
-equation satisfied, because it flips $X$ to its mirror
-image, which shares the same $x$-coordinate. An
-attacker who cannot forge a signature can still flip
-its low bit and change the transaction's identifier
-without the signer's consent. Bitcoin's rule requiring
-the *low* value of $s$ (BIP 62, and later enforced as
-part of the SegWit upgrade) closes this by declaring
-one of the two equivalent signatures canonical and
-rejecting the other.
+One further difficulty Bitcoin had to address is
+**malleability**. If $(r, s)$ verifies, so does $(r,\,n -
+s)$: negating $s$ leaves the verification equation
+satisfied, because it flips $X$ to its mirror image,
+which shares the same $x$-coordinate. An attacker who
+cannot forge a signature can still replace the first
+form with the second. Bitcoin originally computed a
+transaction's identifier over its signatures, so this
+substitution changed the identifier without the
+signer's consent.
+
+Two measures address the problem. Since 2015 Bitcoin's
+reference software has declined to relay or mine a
+transaction whose signature uses the high value of $s$.
+That is a policy of the software, not a consensus rule.
+The 2017 SegWit upgrade then removed signature data
+from the computation of the identifier for transactions
+that use it. Two proposals to require the low value by
+consensus, BIP 62 and BIP 146, were closed without
+being activated.
 
 ### Schnorr, and why Bitcoin moved to it
 
@@ -1410,9 +1437,10 @@ Schnorr signatures, named for Claus Schnorr who
 proposed them [@schnorr1991efficient], authenticate
 the same way but with a cleaner equation, and the
 cleanliness is not aesthetic: it is what makes
-aggregation possible. We met the Schnorr identification
-protocol earlier in this chapter; the signature is its
-Fiat--Shamir form. The signer with key $d$ and public
+aggregation possible. We meet the Schnorr
+identification protocol later in this chapter; the
+signature is its Fiat--Shamir form. The signer with key
+$d$ and public
 key $Q = dG$ draws a nonce $k$, forms $R = kG$, sets
 the challenge $e = H(R \,\|\, Q \,\|\, m)$ by hashing
 rather than asking a verifier, and publishes $(R, s)$
@@ -1430,8 +1458,9 @@ linear equations add.
 That is the property Bitcoin's 2021 Taproot upgrade was
 after. Because the equation is linear, $n$ signers with
 keys $Q_{1}, \dots, Q_{n}$ can each contribute a share
-and produce a *single* signature valid for the combined
-key $\sum_i Q_{i}$, so a multi-signature wallet or a
+and produce a *single* signature valid for one combined
+key, a weighted sum of the $Q_{i}$, so a
+multi-signature wallet or a
 payment channel closes with one signature that is
 indistinguishable on chain from an ordinary single-party
 one. This shrinks both the data written to the chain and
@@ -1442,11 +1471,12 @@ deterministic nonce and a fixed rule for the sign of
 $R$, is BIP 340. Naive aggregation invites a
 **key-cancellation** attack, in which a malicious signer
 chooses its public key as a function of the others' to
-forge on their behalf; production multi-signature
-protocols such as MuSig2 defeat it by committing to all
-keys before any nonce is revealed, which is the same
-commit-then-reveal discipline that recurs throughout
-this book.
+forge on their behalf. Production multi-signature
+protocols such as MuSig2, specified in BIP 327, defeat
+it by weighting each key by a hash of the full list of
+keys. A malicious signer cannot then choose a key that
+cancels the others, because changing any key changes
+every weight.
 
 ### BLS and pairings, as an interface
 
@@ -1777,9 +1807,9 @@ with no live verifier at all? The device that removes
 the verifier is the Fiat-Shamir heuristic, and its
 intuition is simple. The challenge is meant
 to be unpredictable to the prover before she commits,
-and a cryptographic hash, which the earlier part of
-this chapter established behaves as a random oracle,
-supplies exactly such unpredictability. We replace the
+and a cryptographic hash, which we model as a random
+oracle, supplies exactly such unpredictability. We
+replace the
 verifier's coin with $c = H(R, \text{statement})$, the
 hash of the commitment together with the statement
 being proved. The prover cannot steer the output of the
@@ -1788,9 +1818,10 @@ $c$; the interactive protocol collapses to a single
 non-interactive proof, the pair $(R, s)$, that any
 party can verify by recomputing the challenge. This is,
 incidentally, how the interactive identification scheme
-becomes the Schnorr signature met earlier, and it is
-one more reason the random-oracle tests of this chapter
-are load-bearing rather than ornamental.
+becomes the Schnorr signature met earlier. The step
+depends on the random-oracle assumption. The tests
+earlier in this chapter are consistent with that
+assumption, but they do not establish it.
 
 The Schnorr proof is small and quick, but its statement
 is fixed and simple, namely knowledge of one discrete
@@ -1999,8 +2030,9 @@ matter are verified against a primary source.
 root and an inclusion proof using the digest
 package.'
 
-*Watch for:* the odd-node convention (duplicate the
-last node, or promote it unchanged?), off-by-one
+*Watch for:* an odd-node rule that duplicates the
+last node, leaves and internal nodes hashed without
+distinguishing tags, off-by-one
 errors in sibling indexing, and whether the proof
 records left/right order at all. A verifier that
 ignores order will accept proofs for the wrong
@@ -2008,7 +2040,8 @@ position.
 
 *Verification:* the structural checks in this
 chapter's demo (every leaf verifies, a forged leaf
-fails, tampering changes the root) are the minimum.
+fails, tampering or adding a record changes the root)
+are the minimum.
 These are correctness checks on the implementation,
 not a security proof of the scheme.
 
@@ -2054,8 +2087,8 @@ primary source.
    a digest with $k$ leading zero bits is $2^{k}$.
    Estimate the mean trial count for $k = 8, 12, 16$
    and compare to $2^{k}$. Explain how this
-   experiment is the kernel of proof-of-work in
-   @sec-pow.
+   experiment is the kernel of the proof-of-work
+   described in @sec-pow.
 
 3. **Avalanche at the byte level.** The chapter tested
    avalanche in bits. Repeat the analysis counting
@@ -2065,16 +2098,26 @@ primary source.
    (Hint: a byte differs with probability
    $1 - 2^{-8}$.)
 
-4. **Merkle proof forgery.** Attempt to construct a
-   valid inclusion proof for a record not in the tree,
-   without finding a hash collision. Argue from the
-   `merkle_verify()` logic why this reduces to finding
-   a preimage or collision, and state which resistance
-   property each forgery strategy would have to defeat.
+4. **Merkle proof forgery.** Write a weaker tree that
+   differs from the chapter's in two ways. It hashes
+   leaves and nodes without tags, and it duplicates an
+   unpaired last node. (a) Show that the records
+   (a, b, c) and (a, b, c, c) have the same root.
+   Explain what this means for the claim that no record
+   can be added undetected. (b) Take a tree of four
+   records and join the digests of the first two into
+   one string. Show that this string passes
+   verification as a record, with a proof one hash
+   long. (c) Repeat both attacks on the chapter's
+   functions and confirm that they fail. (d) Argue from
+   `merkle_verify()` that a forgery against the
+   chapter's tree now requires a preimage or a
+   collision. State which resistance property each
+   strategy would have to defeat.
 
 5. **Enumerate an unsalted leaf.** Build the leaf
-   digest of the record `'S0007|A|1'` as the chapter
-   originally did, without a nonce. Now put yourself
+   digest of the record `'S0007|A|1'` with
+   `h_leaf()`, without a nonce. Now put yourself
    in the position of an adversary who knows the
    record format and the roster of sixteen subjects
    but not the contents: generate all 64 candidate

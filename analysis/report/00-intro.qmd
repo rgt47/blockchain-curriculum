@@ -152,11 +152,10 @@ pandemic through the SMART Health Cards standard
 record and anyone may verify the signature. The World
 Health Organization now operates a global directory of
 public keys for verifying such credentials across borders
-[@who2023gdhcn]. Prescription-drug supply chains in Europe
-and the United States are being made traceable to the
-individual package by regulation, and at least one
-production system serving that mandate is a genuine shared
-ledger [@fda2023dscsa]. Estonia has for years anchored the
+[@who2023gdhcn]. Prescription-drug supply chains in
+Europe and the United States are being made traceable to
+the individual package by regulation [@fda2024edds].
+Estonia has for years anchored the
 integrity of its national health records to a hash-linked
 timestamping service, meaning a service that stores a hash
 of each record so that any later alteration is detectable

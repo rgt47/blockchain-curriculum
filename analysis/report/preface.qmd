@@ -59,7 +59,7 @@ system has, since 2019, checked the authenticity of
 prescription drugs across an entire continent. The United
 States' Drug Supply Chain Security Act has, across the
 mid-2020s, phased in an interoperable package-level tracing
-requirement for the drug supply [@fda2023dscsa]. Estonia
+requirement for the drug supply [@fda2024edds]. Estonia
 has, since the 2010s, protected the integrity of its
 national health records with a hash-linked timestamping
 service [@guardtime2016estonia], committing only

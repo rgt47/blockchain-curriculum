@@ -1,9 +1,15 @@
 # Plan: Updating the Book to the State of the Technology, December 2026
 *2026-12-21 18:44 PST*
 
-> **Status.** Proposal for review. No chapter has been changed under this
-> plan. File names and line numbers refer to the working tree of this date,
-> which includes the uncommitted algebra revision of Chapter 2.
+> **Status, 22 December 2026.** The Phase 1 corrections have been made in the
+> chapters. For item 1.2 the code was corrected, as option A in section 8. The
+> sources labeled R in Phase 1 were reopened before use. Phases 2 to 4 have
+> not begun. File names and line numbers refer to the chapters as they stood
+> on 21 December 2026, before the corrections.
+>
+> **Addition to item 1.1.** Section 11 of Nakamoto (2008) gives five
+> confirmations, not six, for q = 0.10 and a tolerance of 0.1 percent. The
+> exact formula gives six. The chapter now states both results.
 
 ## 1. Method and evidence
 

@@ -893,10 +893,10 @@ ggplot(lc, aes(pop_share, wealth_share)) +
        title = 'Lorenz curve of on-chain balances (SYNTHETIC)')
 ```
 
-The curve bows far below the diagonal: the poorest
-ninety percent of addresses hold a negligible
-fraction of the wealth, while the top sliver holds
-almost all of it. For a proof-of-work chain this
+The curve bows far below the diagonal. The poorest
+ninety percent of addresses hold 23 percent of the
+wealth, while the top one percent hold 39 percent.
+For a proof-of-work chain this
 is a distributional curiosity. For a proof-of-stake
 chain it is a security parameter. Sybil resistance,
 the property that an actor cannot gain
@@ -1173,9 +1173,9 @@ with a companion token, minting one to defend the
 other, is a Ponzi-like structure with a fixed point
 that is stable only while inflows grow. The
 collapse of such a design in May 2022 was a
-liquidation cascade of exactly the positive-feedback
-form met in the study of perpetual funding: a small
-loss of peg triggered redemptions, redemptions
+liquidation cascade of the same positive-feedback
+form simulated in @sec-defi: a small loss of peg
+triggered redemptions, redemptions
 minted companion tokens, the new supply drove the
 companion price down, and the falling companion
 undermined the very collateral meant to defend the
@@ -1210,11 +1210,26 @@ $$
   (p_i - o_i)^2, \qquad o_i \in \{0, 1\}.
 $$
 
-A forecaster who always says 0.5 scores 0.25, so
-any score below that is informative and the ideal
-is zero. But is a low score the same as an honest
-one? It is not, for a low Brier score alone is not
-calibration. A forecaster is calibrated when, among
+A forecaster who always says 0.5 scores 0.25, and
+the ideal is zero. The value 0.25 is a useful
+reference only when the event occurs about half the
+time. If the observed frequency of the event is
+$\bar{o}$, a forecaster who always states $\bar{o}$
+scores $\bar{o}(1 - \bar{o})$. For an event that
+occurs ten percent of the time this is 0.09. A score
+of 0.15 on such events is therefore worse than
+quoting the base rate, although it is below 0.25.
+The Brier skill score makes the comparison explicit:
+
+$$
+\text{Skill} = 1 -
+  \frac{\text{Brier}}{\bar{o}\,(1 - \bar{o})} .
+$$
+
+It is zero for a forecaster who only quotes the base
+rate and one for a perfect forecaster. A low score
+is also not the same as calibration. A forecaster is
+calibrated when, among
 all the events assigned probability near $p$, the
 long-run frequency of occurrence is $p$. Calibration
 is checked by binning predictions and plotting
@@ -1233,7 +1248,7 @@ assessment of one's own judgment.
 #| label: fig-calibration
 #| fig-cap: 'Calibration curve for a SYNTHETIC well-calibrated
 #|   forecaster. Points hug the diagonal; the Brier score sits
-#|   well below the uninformed 0.25.'
+#|   below 0.25, the reference when half the events occur.'
 brier_score <- function(prob, outcome) mean((prob - outcome)^2)
 
 set.seed(7)
@@ -1247,18 +1262,22 @@ preds$outcome <- rbinom(n, 1, preds$prob)
 
 calibration_report <- function(preds, n_bins = 5) {
   overall <- brier_score(preds$prob, preds$outcome)
+  base_rate <- mean(preds$outcome)
   binned <- preds |>
     mutate(bin = cut(prob, breaks = seq(0, 1, length.out = n_bins + 1),
                      include.lowest = TRUE)) |>
     group_by(bin) |>
     summarise(n = n(), mean_prob = mean(prob),
               observed = mean(outcome), .groups = 'drop')
-  list(brier = overall, binned = binned)
+  list(brier = overall, binned = binned,
+       skill = 1 - overall / (base_rate * (1 - base_rate)))
 }
 
 rep_out <- calibration_report(preds)
 cat('Brier score:', round(rep_out$brier, 4),
-    '(0.25 = uninformed coin flip)\n')
+    '(0.25 = always forecasting 0.5)\n')
+cat('Skill score:', round(rep_out$skill, 4),
+    '(0 = always forecasting the base rate)\n')
 
 ggplot(rep_out$binned, aes(mean_prob, observed)) +
   geom_abline(linetype = 2) +
@@ -1268,9 +1287,12 @@ ggplot(rep_out$binned, aes(mean_prob, observed)) +
        title = 'Calibration of a well-calibrated forecaster')
 ```
 
-The points hug the diagonal and the Brier score
-sits well below 0.25, as expected for a forecaster
-whose probabilities match reality. A real log of
+The points hug the diagonal and the Brier score is
+0.172, as expected for a forecaster whose
+probabilities match reality. The events in this log
+occur 48.5 percent of the time, so 0.25 is a fair
+reference here and the skill score is 0.31. A real
+log of
 crypto predictions will rarely look this clean,
 which is exactly why one keeps it. The log connects
 directly to the four falsifiability tiers of
@@ -1412,14 +1434,17 @@ One tension deserves a section of its own, because it is
 the point at which this book's subject matter collides
 most directly with the law that governs health data. The
 whole enterprise of the preceding chapters has been to
-build a record that cannot be altered or deleted. Yet
-data-protection law presumes the opposite. The European
-Union's General Data Protection Regulation grants a right
-to erasure, and the spirit of health-privacy regimes such
-as the United States' HIPAA presumes throughout that
-personal data can be corrected, restricted, and in the end
-destroyed. An immutable ledger is engineered precisely so
-that it cannot honor such a request. Finck states the
+build a record that cannot be altered or deleted.
+Data-protection law can require the opposite. The
+European Union's General Data Protection Regulation
+grants a right to erasure. The United States' HIPAA
+Privacy Rule makes a narrower demand. It lets individuals
+request amendment of their records, and an amendment is
+made by appending or linking the correction (45 CFR
+164.526). That section grants no right of deletion. The
+conflict is therefore sharpest with the European rule. An
+immutable ledger is engineered precisely so that it
+cannot honor a request for erasure. Finck states the
 collision plainly [@finck2018gdpr]: a technology whose
 value proposition is that nothing can be removed sits
 uneasily with a body of law whose premise is that the

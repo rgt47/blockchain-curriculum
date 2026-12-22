@@ -22,9 +22,10 @@ able to:
 - Distinguish what cryptography guarantees in
   Bitcoin from what economic incentives
   guarantee, and locate the boundary precisely.
-- Compute a rental-based cost-of-attack for a
-  51 percent attack and explain why the attacker
-  recovers most of that cost.
+- Compute a rental-based cost-of-attack for a 51
+  percent attack, and state what the attacker
+  spends, what is offset, and what is put at
+  risk.
 - State the Eyal-Sirer selfish-mining result and
   reproduce their closed-form relative-revenue
   curve, including the sub-50-percent
@@ -300,26 +301,36 @@ boundary this chapter is about.
 
 The security question is not whether a majority
 attack is possible, for above 50 percent it plainly
-is, but what it costs. But how much does a majority
-cost to assemble? The relevant model is rental: an
-attacker need not buy hardware, only command a
-majority of hash power for the duration of the
-attack window. We reuse the proof-of-work cost
-helper from the mining chapter, which prices the
-attack as the rental of just over half the
-network's hash rate for the window.
+is, but what it costs. The relevant model is
+rental: an attacker need not buy hardware, only
+command a majority of hash power for the duration
+of the attack window.
+
+The amount to be rented depends on where the hash
+power comes from. An attacker who diverts existing
+miners needs just over half of the present hash
+rate. An outside attacker adds to the total, and
+must therefore rent slightly more than the entire
+honest rate. The helper below takes this multiple
+as an argument and uses the outside attacker as
+the default.
 
 ```{r ch05-pow-cost}
+# multiple = 1: new hash power that matches the honest rate.
+# multiple = 0.51: power diverted from existing miners.
 pow_attack_cost <- function(network_hashrate_ths,
                             hours,
-                            rent_per_ths_hour) {
-  0.51 * network_hashrate_ths * hours *
+                            rent_per_ths_hour,
+                            multiple = 1) {
+  multiple * network_hashrate_ths * hours *
     rent_per_ths_hour
 }
 
 # Illustrative figures, not a live measurement.
 c(cost_6h  = pow_attack_cost(4e8, 6,  0.02),
-  cost_24h = pow_attack_cost(4e8, 24, 0.02))
+  cost_24h = pow_attack_cost(4e8, 24, 0.02),
+  cost_6h_diverted =
+    pow_attack_cost(4e8, 6, 0.02, multiple = 0.51))
 ```
 
 The arithmetic is deliberately transparent: cost
@@ -332,6 +343,15 @@ merchant waits for roughly doubles the window an
 attacker must sustain, and so roughly doubles the
 cost; this is the economic reading of the
 confirmation-depth policy derived in @sec-pow.
+
+For Bitcoin itself the rental price is
+hypothetical. A 2026 report from the University of
+Cambridge finds that rental markets offer
+negligible hash power of the kind Bitcoin uses. It
+puts the cost of buying the specialized hardware
+at tens of billions of dollars
+[@cambridge2026security]. Rental pricing is
+therefore most relevant to smaller chains.
 
 A cost of attack, however, is only half of a
 decision. It becomes decision-relevant when set
@@ -373,17 +393,26 @@ the ledger does not address.
 
 ### Cost recovery and the proof-of-stake contrast
 
-A subtlety the headline cost hides is what happens
-to the attacker's capital afterward. Under
-proof-of-work the attacker rents or owns
-general-purpose hashing hardware. When the attack
-ends, the hardware retains almost all its value:
-it can be resold, or redirected to honest mining,
-or rented back out. The economic loss is the
-rental premium and the opportunity cost of the
-window, not the capital itself. Proof-of-work
-attack cost is, in this sense, a recurring flow
-that the attacker largely recovers.
+The headline cost does not show what happens to
+the attacker's capital afterward. An attacker who
+rents loses the rental payments, which are partly
+offset by the block rewards collected on the
+winning chain. An attacker who owns the hardware
+keeps it, but its value is uncertain. Bitcoin is
+mined with specialized machines, so their resale
+value depends on the coins they can mine. An
+attack that lowers the coin's price reduces both
+the rewards and the value of the machines.
+
+Budish makes the related point that this form of
+trust would be more attractive if an attacker lost
+the stock value of the capital as well as the flow
+cost of the attack. That loss requires either a
+collapse of the system or external support from
+the rule of law [@budish2025trust]. The
+proof-of-work protocol does not itself destroy the
+attacker's capital. The attack cost it imposes
+directly is a recurring flow.
 
 Proof-of-stake inverts this, and we develop the
 contrast fully in @sec-pos. There the analogue of
@@ -392,13 +421,13 @@ fraction of the staked capital, and an attack that
 violates the protocol triggers slashing: the
 offending stake is destroyed by the protocol
 itself. The attacker's own capital sits in the
-blast radius. The cost is not a recoverable rental
-flow but a stock of capital placed at risk of
+blast radius. The cost is not a flow of rental
+payments but a stock of capital placed at risk of
 outright loss. Whether that makes proof-of-stake
 more or less secure is a genuine and contested
-question; the point here is only that the two
-cost structures differ in kind, flow-recoverable
-versus stock-at-risk, and conflating them is a
+question; the point here is only that the two cost
+structures differ in kind, a flow of payments
+versus a stock at risk, and conflating them is a
 common error.
 
 ::: {.callout-note icon=false collapse=true}
@@ -615,8 +644,9 @@ $$
 Honest mining earns relative revenue equal to
 $\alpha$: a miner with fraction $\alpha$ of the
 hash power wins fraction $\alpha$ of the blocks in
-the long run. Selfish mining pays whenever
-$R(\alpha, \gamma) > \alpha$. The algebra of that
+the long run. Selfish mining yields a larger share
+of the blocks whenever $R(\alpha, \gamma) >
+\alpha$. The algebra of that
 inequality yields a clean profitability threshold:
 
 $$
@@ -632,6 +662,21 @@ $0$: any positive share benefits from deviating.
 Realistic $\gamma$ sits between, so the operative
 threshold sits between $0$ and $1/3$, in every
 case below the naive $1/2$.
+
+This comparison concerns a share of the blocks,
+not income per hour. Withholding causes blocks to
+be orphaned, so at first the chain grows more
+slowly and the selfish miner's own income falls.
+Grunspan and Pérez-Marco show that no strategy is
+more profitable than honest mining before the
+difficulty adjusts [@grunspan2018selfish]. Only
+after the difficulty falls, by the mechanism of
+@sec-mining, can a larger share of the blocks
+become a larger income. A miner who withholds
+therefore accepts an initial loss in exchange for
+a later gain. In the remainder of the chapter,
+'selfish mining pays' refers to the period after
+that adjustment.
 
 ### Reproducing the curve
 
@@ -703,7 +748,8 @@ The dashed diagonal is honest revenue. For each
 $\gamma$ the solid curve lies below the diagonal
 until $\alpha$ crosses the dotted vertical (the
 threshold), after which selfish mining earns
-strictly more than the miner's fair share. The
+strictly more than the miner's fair share of the
+blocks. The
 $\gamma = 1$ curve is above the diagonal for every
 positive $\alpha$, so with a decisive propagation
 advantage there is no safe minority share at all.
@@ -765,9 +811,9 @@ premises. The Markov-chain derivation assumes a
 single selfish coalition (not several competing
 ones), a fixed and known $\gamma$, myopic
 revenue-maximization over block rewards with no
-regard for exchange-rate consequences, and no
-difficulty-adjustment feedback within the analysis
-window. Sapirshtein and colleagues tightened the
+regard for exchange-rate consequences, and a
+difficulty that has already adjusted to the slower
+chain. Sapirshtein and colleagues tightened the
 picture by solving for the optimal withholding
 policy as a Markov decision process (a Markov chain
 in which a decision-maker chooses actions so as to
@@ -928,8 +974,9 @@ the selfish-mining threshold is
 $(1 - 0.6)/(3 - 2 \cdot 0.6) = 0.4 / 1.8 \approx
 0.222$. The pool's share of $0.28$ exceeds this
 threshold, so honest mining is not
-incentive-compatible: the pool earns more by
-withholding than by mining honestly. Note that a
+incentive-compatible: once the difficulty has
+adjusted, the pool earns more by withholding than
+by mining honestly. Note that a
 naive '51 percent' analysis would have declared the
 pool harmless. The propagation edge, not just the
 raw share, is what moves the threshold, which is
@@ -954,12 +1001,13 @@ supporting it.
 The integrity of a permissionless chain is only as
 strong as the cost of attacking it. That cost, as
 the rental calculation showed, is a function of the
-chain's total hash rate. A large chain like Bitcoin
-has an attack cost in the millions of dollars per
-day, but a small or new chain, exactly the kind a
-niche health registry might spin up or select for
-low fees, can have a 51 percent rental cost of a
-few thousand dollars, which is trivial relative to
+chain's total hash rate. At the illustrative
+prices above, a large chain has an attack cost of
+roughly 190 million dollars per day. A small or
+new chain, exactly the kind a niche health
+registry might spin up or select for low fees, can
+have a 51 percent rental cost of a few thousand
+dollars, which is trivial relative to
 the stakes of a trial record. Worse, the value an
 attacker extracts from corrupting the ledger is not
 the on-chain token value to which the security
@@ -1115,11 +1163,11 @@ knitr::kable(
   align = c('l', 'r'))
 ```
 
-The rental cost of rewriting six hours of the small
-chain's history is a few tens of thousands of
-dollars, while the off-chain value of the edit is
-some two orders of magnitude larger. The ratio is
-the whole argument: when the reward for corrupting
+The rental cost of rewriting six hours of the
+small chain's history is 48,000 dollars, while the
+off-chain value of the edit is more than sixty
+times larger. The ratio is the whole argument:
+when the reward for corrupting
 the ledger dwarfs the cost of doing so, the
 economic security the chain was supposed to provide
 has evaporated, and the append-only record protects
@@ -1180,17 +1228,18 @@ tibble(
     pow_attack_cost(4e8, 6,  0.02),
     pow_attack_cost(4e8, 24, 0.02),
     pos_attack_cost(1e11, 1)),
-  recovered = c('most (hardware retains value)',
-                'most (hardware retains value)',
-                'little (slashed)'))
+  capital_at_risk = c('none (rent is paid)',
+                      'none (rent is paid)',
+                      'most (slashed)'))
 ```
 
-The proof-of-work rows are a recoverable rental
-flow; the proof-of-stake row is capital largely
-destroyed on use. The numbers are illustrative, but
-the two columns encode the structural lesson of the
-chapter: a headline cost means little without
-knowing how much of it the attacker gets back.
+The proof-of-work rows are rental payments, partly
+offset by block rewards. The proof-of-stake row is
+capital largely destroyed on use. The numbers are
+illustrative, but the two columns encode the
+structural lesson of the chapter: a headline cost
+means little without knowing whether it is a
+payment or a loss of the attacker's own capital.
 
 The second computation reads the selfish-mining
 threshold as the security parameter it is, tabling
@@ -1249,16 +1298,17 @@ worked example does.
 attack on a given chain.'
 
 *Watch for.* A confident single dollar figure that
-silently fixes a rental price, an attack window, and
-a hash rate without stating them, and that omits
-the cost-recovery point entirely, so the number
-reads as a pure loss when most of it is recovered.
+silently fixes a rental price, an attack window,
+and a hash rate without stating them. Such answers
+often omit whether the attacker is inside or
+outside the network, and whether any of the cost
+is offset or any capital is lost.
 
 *Verification.* Require the three inputs
 (hash rate, window, unit rental price) as explicit
 arguments, recompute with the transparent helper,
-and insist the answer separates the gross cost from
-the net unrecovered cost.
+and insist the answer separates the gross cost
+from the cost net of block rewards.
 
 **Prompt.** 'Is putting our patient registry on a
 blockchain more secure than a database?'

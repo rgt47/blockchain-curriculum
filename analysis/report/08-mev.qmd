@@ -697,7 +697,7 @@ the proposer from stealing the block's contents.
 We can lay the supply chain out as a diagram.
 @fig-pbs-supply-chain traces a bundle from
 searcher through builder and relay to proposer,
-marks the sealed-bid auction that settles the
+marks the auction that settles the
 ordering right, and shows private order flow as
 the bypass that never touches the public mempool.
 
@@ -705,7 +705,7 @@ the bypass that never touches the public mempool.
 #| label: fig-pbs-supply-chain
 #| fig-cap: 'The proposer-builder separation supply chain routes each
 #|   bundle from searcher to builder to relay to proposer, settling the
-#|   ordering right in a sealed-bid auction, while private order flow
+#|   ordering right in an open auction, while private order flow
 #|   lets a user reach the builder directly and never enter the public
 #|   mempool.'
 #| fig-width: 7
@@ -734,7 +734,7 @@ ggplot() +
   annotate('segment', x = 3.55, xend = 8.35, y = 4.55, yend = 4.55,
            colour = PAL[3], linewidth = 0.4) +
   annotate('text', x = 5.95, y = 4.85,
-           label = 'sealed-bid auction: highest bid wins the slot',
+           label = 'open auction: highest bid wins the slot',
            colour = PAL[3], size = 2.8, fontface = 'bold') +
   annotate('segment', x = 3.55, xend = 3.55, y = 4.0, yend = 4.5,
            colour = PAL[3], linewidth = 0.3, linetype = 3) +
@@ -755,13 +755,15 @@ ggplot() +
 ```
 
 The economic content is an auction, and the
-statistician should read it as one. Builders compete
-in what is effectively a first-price sealed-bid
-auction for the right to have their block proposed.
-In equilibrium a builder bids up to the MEV it can
-extract, less its margin, so the auction transfers
-most of the extractable value from the builder to
-the proposer. This is a redistribution, not an
+statistician should read it as one. Builders bid
+repeatedly during the slot, in what one study
+describes as an open ascending auction akin to an
+English auction [@yang2024builder]. Competition
+pushes the winning bid toward the value the
+builder can extract, less its margin. The auction
+therefore transfers much of the extractable value
+from the builder to the proposer. This is a
+redistribution, not an
 elimination. The user whose trade is sandwiched is
 no better off; the sandwich still occurs, and its
 proceeds now flow up the chain to the proposer via
@@ -773,17 +775,25 @@ MEV a smooth ongoing revenue stream rather than a
 lumpy incentive to reorg. What it does not do is
 reduce the tax.
 
-A further wrinkle is private order flow. If users
-send transactions directly to a builder through a
-private channel rather than to the public mempool,
-those transactions are never exposed to searchers,
-and the sandwich opportunity never forms. Private
-order flow is thus a genuine protection, but it
-purchases integrity by reintroducing a trusted
-intermediary, the builder who sees the order first.
-The property the public mempool sacrificed,
-integrity of ordering without a custodian, is
-recovered only by appointing a custodian.
+A further complication is private order flow. If
+users send transactions directly to a builder
+through a private channel rather than to the
+public mempool, those transactions are not exposed
+to searchers there, and the simplest sandwich
+opportunity does not form.
+
+The protection is real but incomplete. A preprint
+covering three years identified 30,607 sandwich
+attacks on Ethereum against transactions intended
+to be protected from front-running
+[@heimbach2026protected]. It traces the exposures
+on Ethereum to order-flow auctions and to
+reorganized blocks. Private order flow also
+reintroduces a trusted intermediary, the builder
+who sees the order first. The property the public
+mempool sacrificed, integrity of ordering without
+a custodian, is recovered only in part, and only
+by appointing a custodian.
 
 The posture PBS adopts, to constrain and channel
 ordering power rather than to remove it, is
@@ -795,7 +805,7 @@ constrain it with published allocation rules and
 we audit it after the fact. The parallel should be
 drawn with care, however, for it ends at a
 substantive point. MEV is redistributed by a
-market, the sealed-bid auction transferring the
+market, the block auction transferring the
 tax from builder to proposer, whereas the
 integrity of a health-allocation queue is secured
 by regulation and audit, not by selling the
@@ -875,8 +885,8 @@ constrains the power in each.
 
 | Venue | Who orders | Visibility before settlement | Constraint mechanism |
 |---|---|---|---|
-| **Public mempool** | Block producer or builder | Full and public | Market: PBS sealed-bid auction |
-| **Private order flow** | The builder that receives it | Hidden from searchers, seen by the builder | Trust in the intermediary, plus PBS |
+| **Public mempool** | Block producer or builder | Full and public | Market: PBS open auction |
+| **Private order flow** | The builder that receives it | Hidden from the public mempool, seen by the builder | Trust in the intermediary, plus PBS |
 | **Transplant list** | Allocation policy and the procurement organization | Restricted, not publicly pending | Regulation and after-the-fact audit |
 | **Vaccine scheduler** | The scheduling administrator | Restricted, not publicly pending | Regulation and after-the-fact audit |
 
@@ -1233,9 +1243,10 @@ governance rather than computed to the dollar.
    approaches $\Pi$, so that the producer captures
    nearly all of $\Pi$ and the searchers earn nearly
    zero. State the assumptions your argument
-   requires, and discuss how sealed-bid
-   proposer-builder separation changes the split
-   between searcher, builder, and proposer.
+   requires, and discuss how open bidding among
+   builders, under proposer-builder separation,
+   changes the split between searcher, builder,
+   and proposer.
 
 6. **The reorg threshold.** Let a block carry
    ordinary reward $\rho$ and let a recent block

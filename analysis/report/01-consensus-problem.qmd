@@ -191,8 +191,10 @@ section that develops it.
   system, in the manner of a voting threshold.
 - **The 3f+1 bound.** The classical result that agreement
   among n parties, of whom up to f may be Byzantine, is
-  attainable only when n is at least 3f+1, that is, only
-  when fewer than a third of the parties are faulty.
+  attainable only when n is at least 3f+1. That is, fewer
+  than a third of the parties may be faulty. The result
+  holds when messages are unsigned, or when the network
+  gives no reliable limit on message delay.
 - **Sybil attack.** An attack in which a single actor
   fabricates many identities in order to exert
   disproportionate influence over a system that counts
@@ -493,12 +495,22 @@ $$
 n \; \geq \; 3f + 1.
 $$
 
-With fewer than $3f+1$ parties, no protocol, however
-clever, can guarantee both safety and liveness against
-$f$ Byzantine parties: an adversary controlling $f$ of a
-smaller system can always engineer either two
-inconsistent decisions or a stall. The worked example
-below checks this bound numerically by testing quorum
+With fewer than $3f+1$ parties, no protocol can guarantee
+both safety and liveness against $f$ Byzantine parties
+under either of two conditions. The first is that
+messages are unsigned, so that a party can misreport what
+another party said [@pease1980reaching]. The second is
+that message delays have no reliable limit, even when
+messages are signed [@dwork1988partial].
+
+The conditions matter. When messages are signed and
+delays are reliably limited, one sender's message can be
+delivered consistently to all honest parties despite any
+number of faults [@dolev1983authenticated]. The trial
+ledger signs its messages, but it runs over ordinary
+networks that offer no such limit. The threshold $3f+1$
+therefore remains the relevant one. The worked example
+below checks the bound numerically by testing quorum
 feasibility directly, rather than asking the reader to
 take the algebra on trust.
 
@@ -603,8 +615,10 @@ set of $n$ replicas, tolerates up to
 $f = \lfloor (n-1)/3 \rfloor$ Byzantine replicas exactly
 at the $3f+1$ bound, and reaches deterministic agreement
 in a small, bounded number of message rounds per decision.
-It is the template for every permissioned (consortium)
-blockchain in production today.
+It is the template for many permissioned (consortium)
+blockchains. Others, including common configurations of
+Hyperledger Fabric, order transactions with a protocol
+that tolerates crashes but not dishonest behavior.
 
 The difficulty lies in the phrase 'fixed, known set.'
 PBFT and its relatives require that the identities of the
@@ -1155,10 +1169,10 @@ tested $f$: adding a single additional party, reaching
 $n = 3f+1$, is both necessary and sufficient. The bound
 derived by hand in the previous section is not an
 approximation or a rule of thumb; it is exact, and the
-simulation above is merely evaluating the same two
-inequalities Lamport, Shostak, and Pease established, at
-a handful of parameter values, as a check that the algebra
-was not mis-transcribed.
+simulation above is merely evaluating the two quorum
+inequalities of that section, at a handful of parameter
+values, as a check that the algebra was not
+mis-transcribed.
 
 ## Collaborating with an LLM
 
@@ -1299,10 +1313,12 @@ agreement on one ordered history among mutually
 distrusting parties, and for the trial ledger it is this
 object, not any particular technology, that a regulator
 ultimately audits. Second, the classical theory is sharp
-and known: agreement among $n$ fixed, identified parties
-tolerating $f$ Byzantine faults is possible precisely when
-$n \geq 3f+1$, and no cleverness recovers the guarantee
-below that threshold. Third, the permissionless machinery
+and known. When messages are unsigned, or when delays
+have no reliable limit, agreement among $n$ fixed,
+identified parties tolerating $f$ Byzantine faults
+requires $n \geq 3f+1$. Under those conditions no
+cleverness recovers the guarantee below that threshold.
+Third, the permissionless machinery
 of the later chapters earns its considerable extra cost
 only under open, unaccountable membership, as in a public
 disease registry, whereas when the participants are in

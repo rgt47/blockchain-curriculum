@@ -31,11 +31,12 @@ should be able to:
   chain growth) precisely and say what each
   guarantees.
 - Derive the simple gambler's-ruin bound
-  $(q/p)^z$ for a double-spend and explain
-  how Satoshi's Poisson mixture refines it.
+  $(q/p)^z$ for a double-spend, and explain
+  how Satoshi's Poisson calculation and the
+  exact calculation extend it.
 - Compute an attacker-success probability,
   verify the six-confirmations claim, and
-  cross-check the closed form by simulation.
+  cross-check the exact formula by simulation.
 - Treat confirmation depth as a
   tail-probability threshold, the same
   decision as choosing a critical value or a
@@ -102,12 +103,13 @@ trial, already knows how to reason about it.
 We shall build every claim twice: once as a
 piece of mathematics, and once as runnable R
 that the reader may re-execute. The
-attacker-success calculation reproduced here
-is that of Satoshi Nakamoto, the pseudonymous
-author of the 2008 Bitcoin whitepaper, given
-in its Section 11 [@nakamoto2008bitcoin], and
-we verify the six-confirmations claim rather
-than repeat it on faith.
+attacker-success calculation begins with that of
+Satoshi Nakamoto, the pseudonymous author of the
+2008 Bitcoin whitepaper, given in its Section 11
+[@nakamoto2008bitcoin]. We then replace its one
+approximation with the exact result, and we
+verify the six-confirmations claim rather than
+repeat it on faith.
 
 Before proceeding we fix the terminology on
 which the remainder of the chapter depends, so
@@ -725,19 +727,13 @@ $$
 \right] .
 $$
 
-This is the formula we now evaluate. It
-refines the crude $(q/p)^z$ by accounting for
-the attacker's head start, and it is precisely
-the reversal probability the trial ledger
-needs: the chance that a record treated as
-settled at depth $z$ is later undone. But how
-deep is deep enough? The question has no answer
-in the abstract, for the depth that suffices
-depends on the attacker share we are willing to
-assume and the tolerance we are willing to
-accept. We begin with the case Satoshi treats,
-an attacker holding ten percent of hash-power
-who is watched to a depth of six.
+This formula extends the crude $(q/p)^z$ by
+accounting for the attacker's head start. Its
+result is the chance that a record treated as
+settled at depth $z$ is later undone, which is
+the quantity the trial ledger needs. We begin
+with the case Satoshi treats, an attacker holding
+ten percent of hash-power.
 
 ```{r ch03-attack}
 p_attack <- function(q, z) {
@@ -747,21 +743,70 @@ p_attack <- function(q, z) {
   1 - sum(dpois(k, lambda) * (1 - (q / p)^(z - k)))
 }
 
-# Satoshi's claim: q = 0.10, z = 6 gives well under 0.1 percent.
-p_attack(0.10, 6)
+c(depth_5 = p_attack(0.10, 5), depth_6 = p_attack(0.10, 6))
 ```
 
-The value is well below one in a thousand,
-confirming the whitepaper's assertion that six
-confirmations suffice against an attacker with
-ten percent of hash-power. This is the origin of
-the folk rule 'wait for six confirmations': it
-is not an arbitrary constant but the depth at
-which the
-Section 11 tail probability drops below a
-tolerance a merchant, or a monitoring board, is
-willing to accept. A different tolerance implies
-a different depth.
+Both values are below one in a thousand. Section
+11 reports the same figures, and it gives five as
+the depth required for that tolerance. The
+calculation contains one approximation, however,
+and removing it changes the answer.
+
+### The exact probability
+
+Satoshi assumes that the honest network finds its
+$z$ blocks in exactly the expected time. That
+time is itself random. When the honest blocks
+arrive slowly, the attacker has longer to extend
+the private chain. The Poisson distribution omits
+this variation. At the depths needed for a
+tolerance of one in a thousand, it therefore
+understates the reversal probability.
+
+The exact distribution is a familiar one. Each
+new block belongs to the attacker with
+probability $q$, independently of the others. The
+number of attacker blocks $k$ found before the
+$z$-th honest block is therefore negative
+binomial,
+
+$$
+\Pr(k) = \binom{k + z - 1}{k} \, p^{z} q^{k} .
+$$
+
+Mixing the gambler's-ruin probability over this
+distribution, in place of the Poisson, gives the
+exact result. @grunspan2018double show that for
+$q < p$ the sum reduces to a regularized
+incomplete beta function,
+
+$$
+\Pr(\text{success})
+= I_{4pq}\left( z, \tfrac{1}{2} \right) ,
+$$
+
+which R provides as `pbeta`.
+
+```{r ch03-exact}
+# Valid only for q < 0.5; a majority always succeeds.
+p_exact <- function(q, z) pbeta(4 * q * (1 - q), z, 0.5)
+
+rbind(section_11 = c(depth_5 = p_attack(0.10, 5),
+                     depth_6 = p_attack(0.10, 6)),
+      exact      = c(p_exact(0.10, 5), p_exact(0.10, 6)))
+```
+
+At depth six the exact probability is 0.00059,
+against 0.00024 from Section 11. At depth five it
+is 0.0018, which exceeds one in a thousand. An
+attacker share of ten percent and a tolerance of
+one in a thousand therefore require six
+confirmations, not five. The folk rule 'wait for
+six confirmations' is correct for this share and
+this tolerance. A different tolerance, or a
+different attacker share, implies a different
+depth. We use the exact formula in the remainder
+of the chapter.
 
 It is worth seeing the whole tail at once.
 @tbl-pow-depth tabulates the reversal
@@ -776,12 +821,12 @@ library(knitr)
 
 qs <- c(0.05, 0.10, 0.25, 0.40)
 zs <- 0:12
-tab <- sapply(qs, function(q) sapply(zs, function(z) p_attack(q, z)))
+tab <- sapply(qs, function(q) sapply(zs, function(z) p_exact(q, z)))
 tab_df <- data.frame(z = zs, formatC(tab, format = 'e', digits = 2),
                      check.names = FALSE)
 names(tab_df) <- c('z', paste0('q = ', formatC(qs, format = 'f', digits = 2)))
 knitr::kable(tab_df, align = 'r',
-  caption = 'Reversal probability P(success) by confirmation depth z (rows) and attacker hash share q (columns), from the Section 11 formula. Reading down a column shows the geometric decay for a fixed attacker; comparing columns shows how the depth needed for a target tolerance climbs as q grows.')
+  caption = 'Reversal probability P(success) by confirmation depth z (rows) and attacker hash share q (columns), from the exact formula. Reading down a column shows the geometric decay for a fixed attacker; comparing columns shows how the depth needed for a target tolerance climbs as q grows.')
 ```
 
 ### The family of attack curves
@@ -800,7 +845,7 @@ library(ggplot2)
 
 grid <- expand_grid(q = c(0.10, 0.25, 0.40), z = 0:12) |>
   rowwise() |>
-  mutate(p = p_attack(q, z)) |>
+  mutate(p = p_exact(q, z)) |>
   ungroup()
 
 ggplot(grid, aes(z, p, colour = factor(q))) +
@@ -809,13 +854,13 @@ ggplot(grid, aes(z, p, colour = factor(q))) +
   labs(x = 'Confirmations behind (z)',
        y = 'P(attacker overtakes), log scale',
        colour = 'q (hash share)',
-       title = 'Section 11 attacker success by confirmations')
+       title = 'Exact attacker success by confirmations')
 ```
 
 Read @fig-pow-family as a statistician reads a
 power curve. For $q = 0.10$ the reversal
-probability falls steeply, and six confirmations
-already place it out of reach. For $q = 0.40$ the
+probability falls steeply, and at six
+confirmations it is 0.00059. For $q = 0.40$ the
 curve is nearly flat: an attacker with forty
 percent of hash-power is so close to parity that
 no realistic confirmation depth secures the
@@ -826,20 +871,20 @@ of the attacker share we are willing to assume,
 and assuming $q$ is a modeling decision, not a
 protocol output.
 
-### Cross-checking the closed form
+### Cross-checking the exact formula
 
 A closed-form probability should always be
 checked against a simulation of the same model,
 if only to catch transcription errors. We draw
-the attacker's private block count as Poisson,
-resolve the residual gap by the gambler's-ruin
-ratio, and compare.
+the attacker's private block count from the
+negative binomial distribution, resolve the
+residual gap by the gambler's-ruin ratio, and
+compare.
 
 ```{r ch03-mc}
 mc_attack <- function(q, z, sims = 2e5) {
   p <- 1 - q
-  lambda <- z * (q / p)
-  k <- rpois(sims, lambda)
+  k <- rnbinom(sims, size = z, prob = p)
   gap <- z - k
   catch <- ifelse(gap <= 0, 1, (q / p)^gap)
   mean(runif(sims) < catch)
@@ -848,19 +893,27 @@ mc_attack <- function(q, z, sims = 2e5) {
 set.seed(21)
 tibble::tibble(
   z = 1:8,
-  closed_form = sapply(1:8, function(zz) p_attack(0.10, zz)),
-  monte_carlo = sapply(1:8, function(zz) mc_attack(0.10, zz))
+  section_11  = sapply(1:8, p_attack, q = 0.10),
+  exact       = sapply(1:8, p_exact, q = 0.10),
+  monte_carlo = sapply(1:8, mc_attack, q = 0.10)
 )
 ```
 
-The two columns agree to simulation noise. Note
-what is honestly being claimed here: agreement
-validates the transcription of the model into
-code, not the model itself. The model is Satoshi's, and
-its assumptions (fixed $q$, Poisson honest
-blocks, no partition) are the things a deployment
-can violate. A simulation cannot vindicate an
-assumption it also makes.
+The exact and simulated columns agree to
+simulation noise. With 200,000 draws, the Monte
+Carlo standard error at depth three is about
+0.0003. The Section 11 value at that depth
+differs from the exact value by 0.0039. Had we
+drawn Poisson counts instead, the simulation
+would have agreed with Section 11 and would not
+have revealed the approximation.
+
+Agreement validates the transcription of the
+model into code, not the model itself. The model
+still assumes a fixed $q$, independent block
+discoveries, and no partition, and a deployment
+can violate each of these. A simulation cannot
+vindicate an assumption it also makes.
 
 ::: {.callout-note icon=false collapse=true}
 ## Check your understanding: choosing a depth is choosing a critical value
@@ -914,18 +967,17 @@ To illustrate, consider the trial ledger with
 an assumed adversary share $q = 0.10$ and
 ten-minute blocks. A monitoring board content
 with a reversal probability below one in a
-thousand may act at a depth of six, which by
-`p_attack(0.10, 6)` is roughly one chance in
-four thousand and corresponds to about an hour
-of waiting. A board that judges the stakes
-higher, and demands one in a million, must wait
-to a depth of eleven, since $\Pr(\text{success})$
-first crosses $10^{-6}$ between $z = 10$ and
-$z = 11$, which is under two hours. The extra
-security is bought with roughly fifty additional
-minutes of latency, and whether that trade is
-worth making is a judgment about the trial, not
-about the chain.
+thousand may act at a depth of six. There
+`p_exact(0.10, 6)` is roughly one chance in
+seventeen hundred, and the wait is about an hour.
+A board that judges the stakes higher, and
+demands one in a million, must wait to a depth of
+twelve, which is about two hours. At depth eleven
+the probability is still $2.7 \times 10^{-6}$.
+The additional security requires about sixty
+further minutes of latency. Whether that exchange
+is worth making is a judgment about the trial,
+not about the chain.
 
 The tradeoff is exactly the latency-versus-risk
 tradeoff of the double-spend calculation. Acting
@@ -1159,15 +1211,15 @@ behind, and give the simple gambler's-ruin
 bound.'
 
 - *Watch for.* Assistants frequently return the
-  crude $(q/p)^z$ bound and present it as the
-  full answer, silently dropping Satoshi's Poisson
-  correction for the attacker's head start. They
-  also sometimes invert $q$ and $p$, giving a
-  bound greater than one.
+  crude $(q/p)^z$ bound and present it as the full
+  answer, silently omitting the attacker's head
+  start. Others give Satoshi's Poisson formula and
+  describe it as exact. They also sometimes invert
+  $q$ and $p$, giving a bound greater than one.
 - *Verification.* Check the boundary cases by
   hand: the bound must equal one at $z = 0$ and
   must lie in $[0, 1]$ for all $q < p$. Compare
-  the closed form against the `mc_attack`
+  the exact formula against the `mc_attack`
   simulation above; they must agree to simulation
   noise.
 
@@ -1184,23 +1236,24 @@ properties and what each guarantees.'
 - *Verification.* Map each stated property to
   safety, liveness, or fairness and confirm the
   three roles are covered exactly once. Check the
-  attribution against @garay2015backbone and the
-  asynchronous extension against
-  @pass2017asynchronous.
+  attribution against @garay2015backbone. Check the
+  asynchronous extension
+  against @pass2017asynchronous.
 
 **Prompt.** 'Write R to compute the
 six-confirmations reversal probability and plot
 it against depth.'
 
-- *Watch for.* Off-by-one errors in the Poisson
-  sum's upper limit, use of `=` for assignment or
-  the `%>%` pipe against house style, and code
-  that silently assumes $q < p$ without flagging
-  that the formula is invalid for $q \ge 0.5$.
+- *Watch for.* A Poisson sum presented as the
+  exact result, off-by-one errors in its upper
+  limit, use of `=` for assignment or the `%>%`
+  pipe against house style, and code that silently
+  assumes $q < p$ without flagging that the
+  formula is invalid for $q \ge 0.5$.
 - *Verification.* Re-run the code and reproduce
-  `p_attack(0.10, 6)` below one in a thousand.
-  Confirm the function is monotone decreasing in
-  $z$ and that it returns 1 at $z = 0$.
+  `p_exact(0.10, 6)`, which is 0.00059. Confirm
+  the function is monotone decreasing in $z$ and
+  that it returns 1 at $z = 0$.
 
 ## Conclusion
 
@@ -1216,12 +1269,16 @@ ledger, the depth at which an outcome event may
 be treated as settled is ours to set by the
 consequence of a reversal, and no protocol sets
 it on our behalf. Second, the gambler's-ruin
-analysis, refined by Satoshi's Poisson correction
-for the attacker's head start, supplies the
-number. We have verified the folk 'six
-confirmations' claim against both the closed form
-and a simulation rather than repeating it on
-faith. Third, the machinery earns its place only
+analysis supplies the number, provided it
+accounts exactly for the attacker's head start.
+Satoshi's Poisson version understates the risk.
+For a ten percent attacker at six confirmations,
+it gives 0.00024 where the exact value is
+0.00059. We have verified the folk 'six
+confirmations' claim against both the exact
+formula and a simulation rather than repeating it
+on faith. Third, the machinery earns its place
+only
 where the log must be trust-minimized across
 parties with no common authority. Where a
 regulator or sponsor can serve as a custodian, a
@@ -1250,24 +1307,29 @@ itself part of the analyst's contribution.
    majority attacker.
 
 3. **Verify six confirmations across shares.**
-   Using `p_attack`, tabulate the smallest
+   Using `p_exact`, tabulate the smallest
    confirmation depth $z$ that drives the reversal
    probability below $10^{-3}$ for $q \in \{0.05,
-   0.10, 0.20, 0.30, 0.40\}$. Plot required depth
-   against $q$ and comment on the behavior as $q$
-   approaches one half. Cite where your reasoning
-   depends on the model assumptions.
+   0.10, 0.20, 0.30, 0.40\}$. Repeat with
+   `p_attack` and report how many confirmations
+   the Poisson approximation omits. Plot required
+   depth against $q$ and comment on the behavior
+   as $q$ approaches one half. State where your
+   reasoning depends on the model assumptions.
 
 4. **Simulate the full random walk.** Rather than
-   the Poisson-plus-ruin shortcut of `mc_attack`,
-   simulate the honest-versus-attacker race
-   directly as a biased $\pm 1$ random walk run
-   until the attacker either falls hopelessly
-   behind or overtakes. Estimate the reversal
-   probability for $q = 0.25$, $z = 6$ and compare
-   to `p_attack(0.25, 6)`. Discuss the variance of
-   your estimator and how many simulations you
-   need for a given precision.
+   use the negative binomial shortcut of
+   `mc_attack`, simulate the
+   honest-versus-attacker race directly as a
+   biased $\pm 1$ random walk run until the
+   attacker either falls hopelessly behind or
+   overtakes. Estimate the reversal probability
+   for $q = 0.25$, $z = 6$. Compare it with
+   `p_exact(0.25, 6)` and `p_attack(0.25, 6)`, and
+   say which of the two your simulation supports.
+   Discuss the variance of your estimator and how
+   many simulations you need for a given
+   precision.
 
 5. **A confirmation-depth decision rule.** A
    supply-chain custody system will treat a
@@ -1313,8 +1375,9 @@ itself part of the analyst's contribution.
   the origin of the Section 11 attacker-success
   calculation reproduced in this chapter. The
   reader should consult Section 11 before any
-  secondary account; it is two pages and it is
-  the ground truth.
+  secondary account. It is two pages long, and its
+  Poisson step is an approximation, as shown
+  above.
 
 - @garay2015backbone is the foundational formal
   treatment, defining common prefix, chain
@@ -1334,12 +1397,12 @@ itself part of the analyst's contribution.
   more general analysis of the double-spend
   attack, including the attacker's optimal
   strategy and expected profit, going beyond the
-  whitepaper's bound. @grunspan2018double
-  provides a rigorous closed-form treatment of the
-  double-spend probability and corrects several
-  approximations in circulation; it repays
-  reading, for it places the Poisson mixture on
-  firm footing.
+  whitepaper's bound. @grunspan2018double corrects
+  Satoshi's calculation. It derives the negative
+  binomial distribution of the attacker's block
+  count and the closed form used in this chapter,
+  and it tabulates the additional confirmations
+  that the correction requires.
 
 - @dwork1993pricing is the original proposal to
   price access via a computational cost function,
