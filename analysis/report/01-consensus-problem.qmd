@@ -1034,7 +1034,12 @@ one described a deployment at a medical facility
 [@lacson2024biomedical]. Restricting attention to the
 patient-record designs capable of connecting to a real
 hospital system, a further review found all eighteen to
-be conceptual and none implemented [@fang2021phr]. The
+be conceptual and none implemented [@fang2021phr]. A
+review published in October 2026 included 892 studies with
+at least an implemented or evaluated artifact. It found
+eighteen pilots and one operational deployment, and the
+growth in publications brought no shift toward more mature
+evidence [@yaghobian2026gap]. The
 reader will search this book in vain for a more
 compressed statement of the field's condition, and should
 notice one more detail before moving on: what these

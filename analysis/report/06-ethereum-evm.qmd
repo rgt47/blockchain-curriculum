@@ -180,7 +180,9 @@ follows.
   private key held by a person or institution and
   may originate a transaction; a contract account
   is controlled by its own stored code and acts
-  only when it is called.
+  only when it is called. Since May 2025 an
+  externally owned account may also delegate to
+  contract code.
 :::
 
 ## The statistician's contribution
@@ -480,8 +482,8 @@ input' has exactly one possible answer.
 
 Two kinds of accounts populate this state machine.
 An **externally owned account** (EOA) is controlled
-by a private key and has no code; it is the analogue
-of a Bitcoin address, the thing a human or an
+by a private key and by default has no code; it is the
+analogue of a Bitcoin address, the thing a human or an
 institution actually holds keys to. A **contract
 account** has code and, on receiving a transaction
 (or a message call from another contract), executes
@@ -497,11 +499,20 @@ more against the trial ledger, where a hospital holds
 an EOA and the shared record's logic lives in a
 contract account.
 
+The line between the two kinds is no longer strict. Since
+May 2025 the holder of an externally owned account can
+sign an authorization that points the account to contract
+code [@eip7702]. That code then runs in the account's own
+context. In the trial ledger, one signature by a hospital
+could therefore hand control of its account to a program.
+The hospital should review such an authorization as
+carefully as a contract.
+
 | Property | Externally owned account | Contract account |
 |---|---|---|
 | **Controlled by** | A private key | Its own deployed code |
 | **Can initiate a transaction** | Yes | No; only reacts to a call |
-| **Holds code** | No | Yes, executed deterministically |
+| **Holds code** | Not its own; may delegate to contract code | Yes, executed deterministically |
 | **Trial-ledger reading** | A hospital or auditor holding keys | The shared enrollment-logic and permission rules |
 
 : Externally owned accounts and contract accounts contrasted {#tbl-eoa-contract}
@@ -551,7 +562,9 @@ to pay for. This converts an undecidable question
 resource-accounting one ('has this program consumed
 its budget?'), at the cost that some programs that
 would eventually halt on their own are killed early
-because their author underpriced them.
+because their author underpriced them. Since December 2025
+the protocol also caps any single transaction at
+16,777,216 gas, whatever the sender offers [@eip7825].
 
 Gas is denominated in an abstract unit; what the
 sender actually pays is
@@ -727,7 +740,7 @@ library(tibble)
 
 set.seed(20260703)
 
-gas_limit <- 30e6
+gas_limit <- 60e6 # mainnet value, December 2026
 gas_target <- gas_limit / 2
 n_blocks <- 220
 shock_start <- 60
@@ -857,9 +870,21 @@ is stored by the consensus layer for a bounded
 retention window (currently on the order of eighteen
 days) rather than being kept permanently in state or
 processed by the EVM at all. Blobs are priced by
-their own independent EIP-1559-style mechanism, with
-their own target and limit per block, entirely
-separate from the gas market for ordinary execution.
+their own EIP-1559-style mechanism, with their own
+target and limit per block. The limit has been 21 blobs
+per block since January 2026 [@ethereum2026config].
+
+Two changes of December 2025 refine this picture. The
+first concerns price. The blob fee now has a reserve price
+equal to one sixteenth of the execution base fee, measured
+per unit of gas [@eip7918]. When the blob fee lies below
+that reserve, the controller stops lowering it. The two
+fee controllers are therefore coupled, and a rise in
+execution demand can raise the cost of blobs. The second
+concerns storage. Nodes no longer each keep every blob.
+The data are extended and split into columns, each node
+keeps some columns, and any half of the columns suffices
+to reconstruct the whole [@ethereum2026fusaka].
 
 The reason this needs its own market is that a blob
 is not purchasing *computation*, it is purchasing
@@ -874,9 +899,9 @@ for this in ordinary gas conflated two different
 scarce resources, computation and storage-for-a-
 retention-window, that have different cost
 structures and different demand curves; EIP-4844
-separates them into two independently clearing
-markets, each obeying the same controller family
-introduced above. This is best understood as the
+separates them into two markets, each obeying the same
+controller family introduced above. The reserve price
+later linked the two. This is best understood as the
 first concrete step of a broader scaling roadmap in
 which the base chain increasingly specializes in
 ordering and data availability, and execution moves
@@ -1154,8 +1179,8 @@ decides, off-chain, which transactions are included
 and in what order, and it can delay or exclude a user
 even though it cannot forge an invalid state
 transition. An optimistic rollup, moreover, does not
-inherit the base chain's near-immediate finality,
-because a posted result is contestable until its
+inherit the base chain's finality time, which is about
+15 minutes [@ethereum2026security], because a posted result is contestable until its
 challenge window closes. So 'inherits security'
 means the base chain guarantees that anyone can
 reconstruct and verify the rollup's state, not that
@@ -1411,10 +1436,13 @@ the interesting work.
 
 The proposal breaks, however, the moment it is
 extended to storing the protected health information
-itself on chain. Every full node holds a complete copy of
-chain state, in perpetuity, and no consensus
-mechanism studied in this book (nor any studied
-later) makes that state confidential; encryption of
+itself on chain. Every full node holds a copy of the
+current chain state. Since July 2025 nodes may discard
+old block history, but others may keep it
+[@ethereum2025history]. No one can therefore show that
+a record has been deleted everywhere. Nor does any
+consensus mechanism studied in this book make that state
+confidential; encryption of
 a field does not fix this, because the ciphertext
 persists forever and any weakness discovered in the
 encryption scheme, or any future key compromise,

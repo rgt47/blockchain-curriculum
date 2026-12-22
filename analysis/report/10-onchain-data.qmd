@@ -1485,6 +1485,17 @@ that day comes. The prudent reading is that anything
 committed to an immutable ledger should be treated as
 permanently and potentially publicly disclosed.
 
+Europe's data-protection authorities are similarly
+cautious. Their final guidelines on blockchain, adopted on
+7 July 2026, state that even a salted or keyed hash of
+personal data is itself personal data. They advise
+against recording personal data on a chain in clear,
+encrypted or hashed form. Where a record is
+nevertheless needed, they describe keyed hashes and
+commitments as protective measures. They also ask
+organizations to justify the use of a blockchain and to
+favor permissioned designs [@edpb2026blockchain].
+
 The defensible pattern that follows is the one this book
 has stated wherever the question has arisen: personal
 health data stays off-chain, in a governed store that can
@@ -1526,8 +1537,10 @@ tried, and why the answer was inadequate.
 
 Under a health-privacy regime, treat the on-chain and
 off-chain boundary as a hard rule rather than a
-preference. On-chain: hashes and Merkle roots of locked
-records, commitments, signatures, and pointers.
+preference. On-chain: Merkle roots built from salted
+leaves, commitments, signatures, and pointers. Under the
+European guidelines these may still count as personal
+data, so legal review comes first.
 Off-chain, in an erasable governed store: every datum that
 identifies a person, and every field a subject could ask
 to correct or delete. A hash of an identifier is not a

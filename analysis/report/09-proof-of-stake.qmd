@@ -285,13 +285,13 @@ The duties resolve into a lifecycle for the bond
 itself. @fig-validator-lifecycle traces that bond
 from deposit, through the repeated per-slot duty of
 proposing and attesting, to one of two exits: a
-voluntary withdrawal, or the involuntary destruction
-of the bond by slashing should the validator
-equivocate.
+voluntary withdrawal, or forced removal by slashing
+should the validator equivocate. Slashing destroys some
+or all of the bond.
 
 ```{r}
 #| label: fig-validator-lifecycle
-#| fig-cap: 'A validator bond moves from deposit, through the repeated per-slot duty of proposing and attesting, to one of two exits: a voluntary withdrawal, or the involuntary destruction of the bond by slashing when the validator equivocates.'
+#| fig-cap: 'A validator bond moves from deposit, through the repeated per-slot duty of proposing and attesting, to one of two exits: a voluntary withdrawal, or forced removal with loss of some or all of the bond by slashing when the validator equivocates.'
 #| fig-width: 7
 #| fig-height: 3.4
 library(ggplot2)
@@ -314,7 +314,7 @@ nodes <- tibble::tribble(
   'active',   3,  3,  'Active:\npropose / attest',   '#2a78d6',
   'exit',     5,  3,  'Exit\nqueue',                 '#33356b',
   'withdraw', 7,  3,  'Withdraw\nstake',             '#33356b',
-  'slashed',  3,  1,  'Slashed:\nbond destroyed',    '#e34948'
+  'slashed',  3,  1,  'Slashed:\nbond reduced',      '#e34948'
 )
 edges <- tibble::tribble(
   ~x,    ~y,   ~xend, ~yend,
@@ -346,6 +346,20 @@ ggplot() +
   coord_equal(xlim = c(0, 8), ylim = c(0.3, 4.3)) +
   theme_void()
 ```
+
+The size of the loss depends on how many others are
+slashed at about the same time. Ethereum applies two
+penalties [@ethereum2026electra]. The first is immediate
+and equals $1/4096$ of the validator's balance. The
+second comes later. It is the balance multiplied by
+$\min(3f, 1)$, where $f$ is the fraction of all stake
+slashed within a window of about 36 days. An isolated
+fault therefore costs little. If one percent of the
+stake is slashed together, each offender loses about
+three percent of its bond. If one third is slashed
+together, each loses all of it. The protocol thus
+charges for correlation directly, a theme we take up
+below.
 
 ::: {.callout-note icon=false collapse=true}
 ## Check your understanding: identities are free but weight is not

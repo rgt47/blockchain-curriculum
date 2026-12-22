@@ -903,6 +903,22 @@ governance externality: individually rational
 pooling aggregates into a small number of entities
 whose combined share can approach the selfish-
 mining and majority thresholds discussed above.
+
+Recent data show the degree of concentration. In the
+month to 22 December 2026 the three largest pools
+found 61.5 percent of Bitcoin's blocks. Their shares
+were 24.3, 22.0 and 15.1 percent [@mempool2026pools].
+A University of Cambridge study reports a
+similar figure of 60.8 percent. It adds that some
+nominally separate pools share block templates, so the
+published shares understate the concentration
+[@cambridge2026security]. A pool's share is not the
+hash rate of one owner, because miners may leave a
+pool that misbehaves. As an illustration, we may set
+$q = 0.243$ in the exact formula of @sec-pow. Holding
+the double-spend probability below one in a thousand
+then takes 18 confirmations, not six.
+
 The security model assumes diffuse hash power; the
 economics of variance pushes toward its
 concentration.

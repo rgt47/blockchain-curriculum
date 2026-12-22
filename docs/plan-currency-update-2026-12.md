@@ -3,8 +3,10 @@
 
 > **Status, 22 December 2026.** The Phase 1 corrections have been made in the
 > chapters. For item 1.2 the code was corrected, as option A in section 8. The
-> sources labeled R in Phase 1 were reopened before use. Phases 2 to 4 have
-> not begun. File names and line numbers refer to the chapters as they stood
+> sources labeled R in Phase 1 were reopened before use. Phase 2
+> has also been made. It includes the short signature notice of section 5.1,
+> the dated page of section 7, and removal of the `source-rmd/` mentions.
+> Phases 3 and 4 have not begun. File names and line numbers refer to the chapters as they stood
 > on 21 December 2026, before the corrections.
 >
 > **Addition to item 1.1.** Section 11 of Nakamoto (2008) gives five

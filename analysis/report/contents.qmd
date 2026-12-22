@@ -38,6 +38,7 @@ Every part and chapter of the book on one page, in reading order.
 
 - [References](references.qmd)
 - [A Short Primer on Clock Arithmetic](appendix-algebra.qmd)
+- [State of the Technology](state-of-technology.qmd)
 - [Credits](credits.qmd)
 - [Colophon](colophon.qmd)
 

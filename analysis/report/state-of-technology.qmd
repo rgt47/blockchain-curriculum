@@ -1,0 +1,96 @@
+# State of the Technology {.unnumbered}
+
+*Facts as of 22 December 2026.*
+
+The mechanisms taught in this book change slowly. The
+numbers and deadlines around them change quickly. We
+collect the quickly changing facts here, each with its
+source, so that the chapters need not be revised every
+time a number moves. Readers should check the source
+before relying on any entry. The page will be reviewed
+before each term.
+
+## Bitcoin
+
+| Quantity | Value | Source |
+|---|---|---|
+| Mean hash rate over 30 days | 960 EH/s | @mempool2026pools |
+| Largest pools, share of blocks in one month | Foundry 24.3%, AntPool 22.0%, F2Pool 15.1% | @mempool2026pools |
+| Fees as a share of miner revenue, last 4,320 blocks | 0.8% | @mempool2026pools |
+
+: Bitcoin network statistics on 22 December 2026 {#tbl-state-bitcoin}
+
+One exahash per second (EH/s) is $10^{18}$ hashes per
+second. The hash rate is an estimate from the rate at
+which blocks are found, so it carries sampling error.
+@sec-security discusses why pool shares matter.
+
+## Ethereum
+
+| Quantity | Value | Source |
+|---|---|---|
+| Active validators | 609,935 | @validatorqueue2026 |
+| Ether staked | 44.6 million, or 36.5% of supply | @validatorqueue2026 |
+| Wait to exit | About 25 days | @validatorqueue2026 |
+| Time to finality | About 15 minutes | @ethereum2026security |
+| Block gas limit | 60 million | Latest block, read from a public node |
+| Largest single transaction | 16,777,216 gas | @eip7825 |
+| Largest number of blobs per block | 21 | @ethereum2026config |
+
+: Ethereum network statistics on 22 December 2026 {#tbl-state-ethereum}
+
+The next upgrade is scheduled for 26 January 2027. It
+raises the block gas limit to 200 million
+[@ethereum2026config]. A draft proposal would also stop
+the slashing of validators for contradictory
+attestations from that upgrade until a later one, which
+has no date [@eip8560]. The accountable-safety theorem
+of @sec-pos would still hold, because the contradictory
+signatures would still be evidence. In our reading, the
+automatic penalty for them would not operate during that
+period.
+
+## Decentralized lending
+
+By value deposited, the two largest lending protocols
+were Aave and Morpho, with about \$13.1 billion and
+\$8.4 billion [@defillama2026lending]. The value moves
+with the prices of the deposited assets.
+
+## Cryptography
+
+- **Signatures.** NIST published the replacement
+  standards ML-DSA and SLH-DSA in August 2024
+  [@nist2024fips204; @nist2024fips205]. It deprecates
+  ECDSA after 2030 and disallows it after 2035
+  [@nist2026ir8547]. It has announced that a more
+  aggressive timeline will follow [@nist2026statement].
+- **Curves for zero-knowledge proofs.** On 6 December 2026
+  the Ethereum Foundation advised treating the BN254
+  curve as insecure, even against ordinary computers.
+  Some deployed proof systems rely on that curve. The
+  notice states that Ethereum's base layer is not at risk
+  [@ethereum2026bn254].
+
+## Health regulation
+
+| Topic | Status | Source |
+|---|---|---|
+| Disclosure for predictive algorithms (US) | Requirement removed from 28 December 2026 | @onc2026hti5 |
+| Drug supply-chain tracing (US) | Small dispensers exempt from certain requirements until 27 November 2027 | @fda2026small |
+| Good clinical practice, ICH E6(R3) | Published by FDA on 9 September 2025 | @iche6r3 |
+| Personal data on blockchains (EU) | Final guidelines adopted 7 July 2026 | @edpb2026blockchain |
+| European Health Data Space | In force since March 2025, with key parts applying from March 2029 | @ehds2026timeline |
+
+: Regulatory status on 22 December 2026 {#tbl-state-regulation}
+
+## Dates to watch
+
+- **28 December 2026.** The US rule on predictive
+  algorithms takes effect.
+- **26 January 2027.** Ethereum's next upgrade is
+  scheduled.
+- **March 2027.** Key implementing acts for the European
+  Health Data Space are due.
+- **No date announced.** NIST will issue its revised
+  timeline for retiring older signatures.

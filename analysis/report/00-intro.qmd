@@ -159,10 +159,12 @@ Estonia has for years anchored the
 integrity of its national health records to a hash-linked
 timestamping service, meaning a service that stores a hash
 of each record so that any later alteration is detectable
-[@guardtime2016estonia]. As predictive artificial
-intelligence enters clinical care, regulators have begun
-to require a tamper-evident account of the data and models
-behind a recommendation [@onc2024hti1].
+[@guardtime2016estonia]. Predictive artificial
+intelligence raises a related question, namely who may
+inspect the data and models behind a recommendation. The
+United States required such disclosure from 2025
+[@onc2024hti1]. A final rule removes the requirement from
+28 December 2026 [@onc2026hti5].
 
 The instructive observation is that most of these
 successes are built from digital signatures and hash

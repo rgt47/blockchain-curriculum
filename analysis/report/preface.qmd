@@ -59,7 +59,11 @@ system has, since 2019, checked the authenticity of
 prescription drugs across an entire continent. The United
 States' Drug Supply Chain Security Act has, across the
 mid-2020s, phased in an interoperable package-level tracing
-requirement for the drug supply [@fda2024edds]. Estonia
+requirement for the drug supply [@fda2024edds]. Exemptions
+for the larger trading partners ended in stages during 2025
+[@fda2024exemptions]. Small dispensers remain exempt from
+certain requirements until 27 November 2027
+[@fda2026small]. Estonia
 has, since the 2010s, protected the integrity of its
 national health records with a hash-linked timestamping
 service [@guardtime2016estonia], committing only
@@ -112,7 +116,15 @@ eighteen remained conceptual, with not one implemented
 [@fang2021phr]. A review searching through 2025 could
 locate sixteen empirical studies worldwide, and it
 characterized the resulting evidence base as consisting of
-non-production analyses [@chandak2026ehr]. A reader who
+non-production analyses [@chandak2026ehr]. The largest
+review to date appeared in October 2026 and excluded papers
+that described only a concept. Of its 892 studies, 418 were
+prototypes and 455 were simulations or benchmarks. Eighteen
+were pilots, and one was an operational deployment
+[@yaghobian2026gap]. These counts should not be compared
+directly with the nine in four hundred and fifteen above,
+because the two reviews applied different inclusion
+criteria. A reader who
 cannot tell the successes from the promises is at the
 mercy of whoever is selling.
 
@@ -130,17 +142,18 @@ Verifiable credentials are spreading from vaccination into
 licensure and records, so that a clinician's own
 credentials will increasingly be cryptographic objects.
 And as predictive artificial intelligence enters the
-clinic, the demand for tamper-evident provenance is
-becoming a regulatory expectation. What is wanted is an
-auditable trail from a recommendation back to the data and
-the model that produced it. Rules that took effect in the
-United States in 2025 required certified
-health-information technology to disclose the source
-attributes of predictive clinical algorithms, including
-the training data [@onc2024hti1]. We should note, in the
-same breath, that the requirement is contested and its
-future uncertain. The direction of travel is not in doubt
-even where the details are.
+clinic, some users want an auditable trail from a
+recommendation back to the data and the model that produced
+it. Whether regulators will require one is unsettled. Rules
+that took effect in the United States in 2025 required
+certified health-information technology to disclose the
+source attributes of predictive clinical algorithms,
+including the training data [@onc2024hti1]. A final rule of
+October 2026 removes that requirement from 28 December 2026
+[@onc2026hti5]. The agency reported no evidence that users
+had relied on the disclosures. It may consider restoring
+some elements in later rulemaking. The episode shows how
+quickly a confident forecast about regulation can fail.
 
 The essential skill, then, is not to program a chain but
 to evaluate a claim about one, and that skill rests on the
@@ -251,10 +264,11 @@ arithmetic that digital signatures need, and the appendix
 [A Short Primer on Clock Arithmetic](appendix-algebra.qmd)
 presents the same material more slowly.
 
-The `source-rmd/` directory accompanying the book
-contains the self-study curriculum and a fully runnable R
-companion from which much of the book's tested code is
-drawn. Every computational result in the book is
+Facts that change quickly, such as network statistics and
+regulatory deadlines, are collected with their dates in
+[State of the Technology](state-of-technology.qmd).
+
+Every computational result in the book is
 generated at build time from the code shown beside it, so
 the printed results and the code that produced them
 cannot drift apart.

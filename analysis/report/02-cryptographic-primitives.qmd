@@ -1067,6 +1067,18 @@ of 21 CFR Part 11, should consult @oakley2023scrybe,
 which is nearly alone in the literature in doing so,
 and which concludes that the public chains fail
 those controls.
+
+The current guidance for trials points the same way.
+The good clinical practice guideline ICH E6(R3), which
+FDA published in September 2025, asks that systems
+document every change to trial data and that audit
+trails not be disabled [@iche6r3]. FDA's 2024 guidance
+on electronic records asks that audit trails be
+protected from modification. It lists digital
+signatures as one acceptable method among several
+[@fda2024records]. Neither document mentions a
+blockchain. A trial can therefore meet both with a
+well-kept audit log.
 :::
 
 ## Digital signatures over elliptic curves
@@ -1584,10 +1596,33 @@ hash will do the work, since these are the resilient
 primitive, and, on the other, for designing the
 signature layer to be replaceable, so that a migration
 to a post-quantum scheme can be carried out without
-discarding the ledger. We do not attempt to recommend
-a specific post-quantum signature here; the field is
-still settling, and the prudent posture, in our view,
-is to keep the option open rather than to commit early.
+discarding the ledger.
+
+::: {.callout-important}
+## Notice of 22 December 2026: these signatures are being replaced
+
+Signatures based on elliptic curves are due to be
+retired. The United States standards agency, NIST,
+published two replacement signature standards in August
+2024, named ML-DSA and SLH-DSA [@nist2024fips204;
+@nist2024fips205]. SLH-DSA rests only on hash
+functions. A NIST report of October 2026 deprecates
+ECDSA after 2030 and disallows it after 2035
+[@nist2026ir8547]. On 3 December 2026 NIST said that it
+will soon issue a more aggressive timeline
+[@nist2026statement].
+
+The figure of $2^{128}$ operations given in this chapter
+for breaking a 256-bit curve describes the best
+*published* attack on an ordinary computer. We know of no
+published attack that does better against Bitcoin's curve
+at its full size. The mathematics of this chapter remains
+correct. A new system with a long archival life should
+not depend on these signatures alone. This section will
+be revised when the new timeline appears.
+[State of the Technology](state-of-technology.qmd) lists
+the dates.
+:::
 
 ## Commitments and zero-knowledge {#sec-commitments}
 

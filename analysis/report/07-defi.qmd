@@ -246,10 +246,13 @@ contract that references an off-chain quantity, a
 price, a case count, a cold-chain temperature, has
 a single point at which an external number enters
 the system, and that point is where the trust the
-chain claims to remove quietly re-enters. Most DeFi
-exploits are, at root, attacks on the oracle, and
-the pandemic-bond episode is, at root, a failure of
-the same boundary: the index and its measurement,
+chain claims to remove quietly re-enters. Attacks on
+the oracle are a recurring class of DeFi exploit. They
+are not the most common one. In one commercial tally for
+2026, oracle manipulation accounted for 45 of 386
+incidents, fewer than access-control or accounting
+errors [@castle2026hacks]. The pandemic-bond episode is a
+failure at the same boundary: the index and its measurement,
 not the transfer. A quantitative reader who keeps
 these two ideas in view will not be surprised by
 much of what follows.
@@ -333,12 +336,15 @@ pool of two assets and a rule: any trade is
 permitted so long as it leaves a fixed function
 of the reserves unchanged. Let the pool hold
 reserves $x$ of asset $X$ and $y$ of asset $Y$.
-The dominant design, which Adams and colleagues
+The original design, which Adams and colleagues
 introduced at scale in the Uniswap protocol
 [@adams2020uniswapv2], the first automated market
 maker to reach large-scale use, is the
-constant-product market maker (CPMM), whose
-invariant is
+constant-product market maker (CPMM). Later versions
+let providers concentrate liquidity in a price range,
+and the fourth lets each pool add its own code
+[@adams2024uniswapv4]. We study the original because
+the later designs build on it. Its invariant is
 
 $$
 x \, y = k .
@@ -691,8 +697,8 @@ not.
 ## Lending and liquidation
 
 The second pillar of DeFi is over-collateralized
-lending, exemplified by Aave and Compound, the two
-largest decentralized lending protocols. Because
+lending, exemplified by Aave and Compound, two
+long-established decentralized lending protocols. Because
 borrowers are pseudonymous and cannot be pursued
 for a deficiency, a loan must be secured by
 collateral worth more than the debt at all times.
@@ -937,7 +943,8 @@ failure modes follow from it.
   remove.
 - **Crypto-collateralized.** Each token is backed
   by an over-collateralized position in volatile
-  crypto assets (Dai). Solvency is maintained by
+  crypto assets, as in the original design of Dai.
+  Solvency is maintained by
   the same liquidation machinery as a lending
   market, and it inherits the same cascade risk
   when the collateral falls fast.
@@ -946,6 +953,15 @@ failure modes follow from it.
   contracts supply, often coupled to a companion
   'governance' or 'seigniorage' token. This is the
   fragile design, and the fragility is analysable.
+
+The classes are not always separate in practice. Dai
+also came to hold USDC, through a facility that
+exchanged the two one for one. In March 2023 a bank that
+held part of USDC's reserves failed, and USDC traded as
+low as 86 cents. Holders used the facility to exchange
+USDC for Dai, and Dai lost its peg as well
+[@fed2025svb]. A crypto-collateralized token had
+inherited the risk of a custodial one.
 
 We collect the taxonomy in one place, since the
 failure mode of each design follows directly from
