@@ -15,7 +15,8 @@
 >
 > **Status, 24 December 2026.** Item 2 of Phase 4 has been drafted in
 > `05`. It uses the published counts of Lee and Kim (AFT 2026), and it adds
-> a simulation of our own. Items 3 to 5 have not begun.
+> a simulation of our own. Item 3 has also been drafted in `05`. Items 4
+> and 5 have not begun.
 >
 > **Addition to item 1.1.** Section 11 of Nakamoto (2008) gives five
 > confirmations, not six, for q = 0.10 and a tolerance of 0.1 percent. The

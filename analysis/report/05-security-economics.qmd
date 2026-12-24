@@ -154,6 +154,9 @@ argument that follows.
   incur to mount such an attack. Here it is priced
   as the cost of renting a majority of the mining
   power for the duration of the attack window.
+- **Security budget.** The total paid to miners over
+  a stated period. It is the sum of the subsidy, which
+  is newly issued coin, and the transaction fees.
 - **Selfish mining.** A strategy in which a miner
   keeps the blocks it finds secret and releases them
   at moments of its own choosing, so as to waste the
@@ -390,6 +393,123 @@ usually small, because, as we shall see below, the
 monitoring exists largely to catch what happens
 before a record is committed, which is the one thing
 the ledger does not address.
+
+### The security budget: subsidy and fees
+
+The rental calculation takes the hash rate as given.
+We now ask what pays for it. Miners receive a reward
+for each block, and the reward has two parts. The
+subsidy is newly issued bitcoin. The fees are paid by
+the users whose transactions the block contains. The
+sum of the two over a stated period is called the
+security budget.
+
+The budget matters because it governs how much
+mining takes place. When mining is profitable, more
+miners enter, and when it is unprofitable, some
+leave. Under free entry, total spending on mining
+therefore settles near the total reward. An attacker
+who must match that spending for the length of an
+attack faces a cost of similar size, before any
+rewards the attacker collects. Budish derives the
+corresponding condition for security: the payments
+to honest miners over the duration of an attack must
+exceed the value of attacking [@budish2025trust]. In
+that argument only the total payment matters, not
+its division between subsidy and fees.
+
+The two parts have different futures. The subsidy
+began at 50 bitcoin per block and is halved every
+210,000 blocks, or about every four years. It is now
+3.125 bitcoin and will eventually reach zero.
+@nakamoto2008bitcoin expected fees to replace it. So
+far they have not. In the 4,320 blocks ending at
+block 981,453, on 24 December 2026, miners received
+13,500 bitcoin in subsidy and 112.7 bitcoin in fees
+[@mempool2026pools]. Fees were 0.8 percent of the
+total. A report from the University of Cambridge
+gives 0.67 percent for the 90 days ending on
+4 October 2026 [@cambridge2026funding].
+
+The next calculation shows what the halvings imply.
+It holds fees at their recent level and reports the
+fees that would keep the total reward unchanged.
+
+```{r ch05-security-budget}
+fee_now <- 112.67918368 / 4320
+subsidy_now <- 3.125
+total_now <- subsidy_now + fee_now
+
+security_budget <- tibble::tibble(
+  halvings = 0:4,
+  subsidy = subsidy_now / 2^halvings,
+  total = subsidy + fee_now,
+  fee_share = fee_now / total,
+  fee_multiple = (total_now - subsidy) / fee_now)
+```
+
+After one more halving, fees would have to rise to
+about 61 times their present level to keep the reward
+constant in bitcoin (@tbl-security-budget). After
+four halvings the multiple is 113. This is
+arithmetic, not a forecast. Miners pay most of their
+costs in ordinary currency, so a higher bitcoin price
+would also support the budget. The price would have
+to double at each halving to offset the lost subsidy
+in full. A smaller budget does not by itself make an
+attack profitable. It lowers the value of an attack
+that the system can withstand.
+
+```{r}
+#| label: tbl-security-budget
+#| tbl-cap: 'Reward per block, in bitcoin, after successive halvings of the subsidy. Fees are held at the mean of the 4,320 blocks ending on 24 December 2026. The last column is the multiple of present fees that would keep the total reward at its present value.'
+knitr::kable(
+  security_budget,
+  digits = c(0, 3, 3, 3, 0),
+  col.names = c('Halvings', 'Subsidy', 'Total',
+                'Fee share', 'Fee multiple'))
+```
+
+The division of the reward can also matter for a
+statistical reason. Suppose fees arrive at a steady
+rate and each block collects all fees that are
+waiting. Let $s$ be the subsidy and $f$ the mean fees
+per block. The time between blocks is exponential, as
+shown in @sec-mining, so the fees in a block are
+exponential with mean $f$ and standard deviation $f$.
+The coefficient of variation of the reward is then
+
+$$
+\frac{\text{standard deviation}}{\text{mean}} =
+\frac{f}{s + f},
+$$
+
+which is the fee share itself. It is below one
+percent today, and it would equal one if fees were
+the only reward. Carlsten and colleagues show why
+this variation is a problem. When rewards differ
+widely between blocks, a miner may gain by replacing
+a recent block that holds high fees. The miner leaves
+some of those fees unclaimed so that others will
+extend the replacement [@carlsten2016instability].
+Under fees alone, they also find that selfish mining
+can pay for a miner with any share of the hash power.
+The threshold derived later in this chapter assumes a
+fixed reward for each block, so it would not apply.
+
+These results come from models. The Cambridge report
+found no evidence of such replacement attacks on
+Bitcoin, and it cites later work that finds them less
+profitable than the original analysis. That evidence
+comes from a period in which the subsidy dominated.
+It does not show what would happen under fees alone.
+
+A project that relies on a public chain should
+therefore ask how the chain pays its miners, and for
+how long. The budget depends on the price of the coin
+and on the demand for transactions. It does not
+depend on the value of the records that the project
+stores.
 
 ### Cost recovery and the proof-of-stake contrast
 
@@ -1617,7 +1737,10 @@ withholding policy, showing the Eyal-Sirer strategy
 is not always optimal and lowering the
 profitability threshold further; read it for how
 much the honest-majority assumption actually buys.
-@gervais2016security is the quantitative
+@carlsten2016instability asks whether Bitcoin remains
+stable when fees are the only reward, and
+@cambridge2026funding reviews the evidence on that
+question. @gervais2016security is the quantitative
 security-performance framework, and the source to
 consult before claiming any parameter change is a
 free improvement. @bonneau2015sok is the
