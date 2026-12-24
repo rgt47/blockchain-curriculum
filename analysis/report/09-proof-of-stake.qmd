@@ -543,7 +543,7 @@ pos_attack_cost <- function(total_staked_usd, slash_fraction = 1) {
   0.34 * total_staked_usd * slash_fraction
 }
 
-c(pow = pow_attack_cost(4e8, 6, 0.02),
+c(pow = pow_attack_cost(9.6e8, 6, 0.0013),
   pos = pos_attack_cost(1e11, 1))
 ```
 

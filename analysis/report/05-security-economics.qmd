@@ -329,19 +329,33 @@ pow_attack_cost <- function(network_hashrate_ths,
     rent_per_ths_hour
 }
 
-# Illustrative figures, not a live measurement.
-c(cost_6h  = pow_attack_cost(4e8, 6,  0.02),
-  cost_24h = pow_attack_cost(4e8, 24, 0.02),
+# Rounded figures for Bitcoin, December 2026.
+large_chain_ths   <- 9.6e8    # 960 EH/s
+rent_per_ths_hour <- 0.0013   # USD, from miner revenue
+
+c(cost_6h  = pow_attack_cost(large_chain_ths, 6,
+                             rent_per_ths_hour),
+  cost_24h = pow_attack_cost(large_chain_ths, 24,
+                             rent_per_ths_hour),
   cost_6h_diverted =
-    pow_attack_cost(4e8, 6, 0.02, multiple = 0.51))
+    pow_attack_cost(large_chain_ths, 6,
+                    rent_per_ths_hour,
+                    multiple = 0.51))
 ```
 
 The arithmetic is deliberately transparent: cost
 scales linearly in the hash rate commanded, in the
 attack window, and in the unit rental price. The
-figures are illustrative rather than a live
-measurement of any chain. The lesson is
-structural. Doubling the confirmation depth a
+hash rate is the recent mean reported in
+@tbl-state-bitcoin. The price is not a market quote.
+We infer it from what miners earn. From 9 November to
+8 December 2026 they received about 29 million
+dollars per day [@blockchaincom2026revenue]. Divided
+by the hash rate, that is about 0.0013 dollars per
+hour for each terahash per second. An owner of mining
+machines would not rent them for much less. The daily
+cost is therefore about 30 million dollars. The
+lesson is structural. Doubling the confirmation depth a
 merchant waits for roughly doubles the window an
 attacker must sustain, and so roughly doubles the
 cost; this is the economic reading of the
@@ -411,7 +425,8 @@ leave. Under free entry, total spending on mining
 therefore settles near the total reward. An attacker
 who must match that spending for the length of an
 attack faces a cost of similar size, before any
-rewards the attacker collects. Budish derives the
+rewards the attacker collects. This is why the rental
+price above was inferred from miner revenue. Budish derives the
 corresponding condition for security: the payments
 to honest miners over the duration of an attack must
 exceed the value of attacking [@budish2025trust]. In
@@ -1334,9 +1349,9 @@ supporting it.
 The integrity of a permissionless chain is only as
 strong as the cost of attacking it. That cost, as
 the rental calculation showed, is a function of the
-chain's total hash rate. At the illustrative
-prices above, a large chain has an attack cost of
-roughly 190 million dollars per day. A small or
+chain's total hash rate. At the price inferred
+above, a large chain has an attack cost of
+roughly 30 million dollars per day. A small or
 new chain, exactly the kind a niche health
 registry might spin up or select for low fees, can
 have a 51 percent rental cost of a few thousand
@@ -1447,9 +1462,9 @@ the ledger explicitly.
 
 ```{r ch05-ledger-threat}
 # SYNTHETIC illustration, not a live measurement.
-small_chain_hashrate_ths <- 4e5   # 1/1000 of large
+# The rental price is the one inferred for Bitcoin.
+small_chain_hashrate_ths <- large_chain_ths / 1000
 attack_window_hours      <- 6     # confirmations
-rent_per_ths_hour        <- 0.02
 
 attack_cost <- pow_attack_cost(
   small_chain_hashrate_ths,
@@ -1497,8 +1512,8 @@ knitr::kable(
 ```
 
 The rental cost of rewriting six hours of the
-small chain's history is 48,000 dollars, while the
-off-chain value of the edit is more than sixty
+small chain's history is about 7,500 dollars, while
+the off-chain value of the edit is about 400
 times larger. The ratio is the whole argument:
 when the reward for corrupting
 the ledger dwarfs the cost of doing so, the
@@ -1552,14 +1567,16 @@ pos_attack_cost <- function(total_staked_usd,
   0.34 * total_staked_usd * slash_fraction
 }
 
-# Illustrative, not a live measurement.
+# Bitcoin figures as above; the stake is illustrative.
 tibble(
   mechanism = c('PoW rental (6h)',
                 'PoW rental (24h)',
                 'PoS stake-at-risk'),
   cost_usd = c(
-    pow_attack_cost(4e8, 6,  0.02),
-    pow_attack_cost(4e8, 24, 0.02),
+    pow_attack_cost(large_chain_ths, 6,
+                    rent_per_ths_hour),
+    pow_attack_cost(large_chain_ths, 24,
+                    rent_per_ths_hour),
     pos_attack_cost(1e11, 1)),
   capital_at_risk = c('none (rent is paid)',
                       'none (rent is paid)',
