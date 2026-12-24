@@ -848,6 +848,203 @@ that threshold is below one half. Anyone quoting
 wrong number.
 :::
 
+### The formula and an observed campaign
+
+The formula can be compared with a real event. In
+2025 the Qubic network directed a large mining pool
+at Monero, a privacy-focused cryptocurrency that
+uses proof-of-work. Qubic publicly described the
+campaign as a 51 percent takeover and as a
+demonstration of selfish mining. Lee and Kim
+reconstructed the campaign from 1 August to 17
+October 2025 [@lee2026qubic]. They combined node
+records, pool data and keys that Qubic later
+disclosed, and they attributed 13,782 of 58,944
+observed blocks to Qubic.
+
+The claim of a majority was not supported. Qubic
+found 23.4 percent of all observed blocks over the
+whole period. Its share passed one half only in
+some hourly figures, and never over a day or a week.
+
+Lee and Kim identified ten periods in which many
+blocks were orphaned. We use their published counts
+for those periods. Two shares must be kept apart.
+The first is Qubic's share of all blocks found,
+including orphans, and it estimates $\alpha$. The
+second is its share of the blocks that stayed on
+the main chain. That second share is the relative
+revenue $R$ of the formula. The authors also
+estimated $\gamma$ from tied races and found it close
+to zero, so we set $\gamma = 0$.
+
+```{r}
+#| label: qubic-pooled
+# Counts for ten periods: Lee and Kim (2026), appendix F.
+# all_found includes orphans; main counts accepted blocks.
+qubic <- tibble::tibble(
+  period     = 1:10,
+  all_found  = c(620, 154, 376, 644, 770, 971, 812,
+                 8956, 780, 1254),
+  own_found  = c(219, 59, 127, 217, 245, 313, 265,
+                 2333, 268, 299),
+  main       = c(508, 132, 326, 507, 605, 769, 634,
+                 7429, 617, 1053),
+  own_main   = c(193, 37, 117, 169, 175, 237, 198,
+                 1700, 212, 201)) |>
+  mutate(alpha = own_found / all_found,
+         observed = own_main / main)
+
+pooled <- qubic |>
+  summarize(alpha = sum(own_found) / sum(all_found),
+            observed = sum(own_main) / sum(main)) |>
+  mutate(formula = selfish_revenue(alpha, 0))
+
+round(unlist(pooled), 4)
+```
+
+Over the ten periods Qubic found 28.3 percent of the
+blocks. This is below the threshold of one third, so
+the formula predicts that withholding loses. The
+predicted main-chain share is 24.6 percent, and the
+observed share was 25.7 percent. Qubic therefore
+lost relative to honest mining, as predicted, but it
+lost less than the formula implies.
+
+```{r}
+#| label: fig-qubic
+#| fig-cap: 'Qubic''s share of accepted Monero blocks against its share of all blocks found, 2025. Circles are ten periods of high orphan activity, with area proportional to the number of blocks found. The diamond pools all ten. The dashed line is honest mining, the solid curve is the selfish-mining formula at gamma = 0, and the dotted vertical is the threshold of one third. Counts are from Lee and Kim (2026).'
+qubic_curve <- tibble::tibble(
+  alpha = seq(0.22, 0.40, length.out = 200)) |>
+  mutate(observed = selfish_revenue(alpha, 0))
+
+ggplot(qubic, aes(alpha, observed)) +
+  geom_abline(slope = 1, intercept = 0,
+              linetype = 2) +
+  geom_vline(xintercept = selfish_threshold(0),
+             linetype = 3) +
+  geom_line(data = qubic_curve, colour = PAL[1],
+            linewidth = 0.9) +
+  geom_point(aes(size = all_found), shape = 21,
+             fill = PAL[3], alpha = 0.7) +
+  geom_point(data = pooled, shape = 23, size = 3.5,
+             fill = 'black') +
+  scale_size_area(max_size = 10, guide = 'none') +
+  labs(x = 'share of all blocks found',
+       y = 'share of accepted blocks') +
+  book_theme
+```
+
+The separate periods vary widely (@fig-qubic). Five
+of the ten have an estimated $\alpha$ above one third,
+yet only two of those five show a clear gain. Most
+periods contain fewer than 1,000 blocks, so chance
+alone moves them far from the curve. One period of
+251 hours supplies 58 percent of the blocks and
+dominates the pooled result.
+
+We next ask whether chance could explain the pooled
+difference. We simulate the withholding strategy for
+each period, with that period's block count and
+$\alpha$, and with $\gamma = 0$. The comparable
+statistic is the accepted share minus the share of
+all blocks found. Under honest mining without orphans
+it would be zero.
+
+```{r}
+#| label: qubic-simulation
+simulate_withholding <- function(n_blocks, alpha) {
+  lead <- 0
+  tied <- FALSE
+  own_main <- 0
+  main <- 0
+  own_found <- runif(n_blocks) < alpha
+  for (own in own_found) {
+    if (tied) {
+      own_main <- own_main + 2 * own
+      main <- main + 2
+      tied <- FALSE
+    } else if (own) {
+      lead <- lead + 1
+    } else if (lead == 0) {
+      main <- main + 1
+    } else if (lead == 1) {
+      tied <- TRUE
+      lead <- 0
+    } else {
+      released <- if (lead == 2) 2 else 1
+      own_main <- own_main + released
+      main <- main + released
+      lead <- if (lead == 2) 0 else lead - 1
+    }
+  }
+  tibble::tibble(own_found = sum(own_found),
+                 all_found = n_blocks,
+                 own_main = own_main, main = main)
+}
+
+share_change <- function(d) {
+  sum(d$own_main) / sum(d$main) -
+    sum(d$own_found) / sum(d$all_found)
+}
+
+set.seed(2025)
+simulated <- purrr::map_dbl(1:1000, \(i) {
+  purrr::map2(qubic$all_found, qubic$alpha,
+              simulate_withholding) |>
+    purrr::list_rbind() |>
+    share_change()
+})
+
+round(c(observed = share_change(qubic),
+        simulated_mean = mean(simulated),
+        quantile(simulated, c(0.025, 0.975))), 4)
+```
+
+In 1,000 simulated campaigns the accepted share fell
+by 3.6 percentage points on average. The central 95
+percent of the simulated values ran from 3.0 to
+4.3 points. The observed fall was 2.6 points, which
+lies outside that range. The interval is somewhat
+too narrow, because it treats $\alpha$ as constant
+within each period. Even so, the data do not fit a
+pool that followed the textbook strategy at all
+times.
+
+The study reports evidence for this reading. Qubic's
+release rule appeared to change between periods. It
+also won tied races more often than its share of the
+blocks would predict in eight of the ten periods. A
+fixed strategy with a fixed $\gamma$ does not describe
+that behavior.
+
+Income over time gives a less favorable result for
+Qubic than its share of the blocks. As noted above,
+withholding first slows the chain, and a later fall
+in difficulty may return part of the loss. Monero
+adjusts its difficulty continually over a sliding
+window, so this effect arrives sooner than in
+Bitcoin. Lee and Kim counted the ten periods together
+with the intervals that followed them. Qubic earned
+11,045 blocks, against 11,505 expected from honest
+mining at the protocol's target rate. The shortfall
+was 4.0 percent.
+
+Three cautions apply. First, Monero blocks do not
+name their miner, so attribution is an inference,
+and some orphans were probably never observed.
+Second, the ten periods were selected because many
+blocks were orphaned, and selection on that outcome
+can distort the estimates. The authors varied the
+selection rule in 80 ways, and Qubic earned less than
+its honest share under each. Third, the comparison
+counts mining rewards only. Qubic also promoted its
+own token, and the model assumes a miner who values
+nothing except block rewards. The campaign lost
+rewards and still caused deeper reorganizations. An
+unprofitable attack is therefore not one that will
+never occur.
+
 ## Incentive compatibility as mechanism design
 
 ### Why honest miners extend the longest chain
@@ -1427,8 +1624,11 @@ free improvement. @bonneau2015sok is the
 systematization-of-knowledge survey that organizes
 Bitcoin's stability and incentive results into a
 common framework, and is the best single map of the
-territory. The reference textbook throughout,
-@narayanan2016bitcoin, treats mining incentives and
+territory. @lee2026qubic measures a real withholding
+campaign, and its discussion of attribution and
+missing orphans is useful to anyone who works with
+observational chain data. The reference textbook
+throughout, @narayanan2016bitcoin, treats mining incentives and
 the 51 percent attack with the rigor this chapter
 aims to extend, and its treatment of pool economics
 and centralization pressure complements the game-

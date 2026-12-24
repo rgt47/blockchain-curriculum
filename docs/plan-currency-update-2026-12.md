@@ -11,7 +11,11 @@
 >
 > **Status, 23 December 2026.** Items 1 and 6 of Phase 4 have been made. Item 1
 > uses Tables 4 and 6 of arXiv:2602.19520, which were read in the paper. The
-> data in that preprint end in December 2025. Items 2 to 5 have not begun.
+> data in that preprint end in December 2025.
+>
+> **Status, 24 December 2026.** Item 2 of Phase 4 has been drafted in
+> `05`. It uses the published counts of Lee and Kim (AFT 2026), and it adds
+> a simulation of our own. Items 3 to 5 have not begun.
 >
 > **Addition to item 1.1.** Section 11 of Nakamoto (2008) gives five
 > confirmations, not six, for q = 0.10 and a tolerance of 0.1 percent. The

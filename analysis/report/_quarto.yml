@@ -130,6 +130,11 @@ format:
         \fvset{fontsize=\footnotesize,breaklines=true,breakanywhere=true,breaknonspaceingroup=true}
         \AtBeginDocument{%
           \RecustomVerbatimEnvironment{verbatim}{Verbatim}{}}
+        % Section numbers such as 10.10 are wider than the default
+        % number column in the table of contents.
+        \DeclareTOCStyleEntry[dynnumwidth=true]{tocline}{chapter}
+        \DeclareTOCStyleEntry[dynnumwidth=true]{tocline}{section}
+        \DeclareTOCStyleEntry[dynnumwidth=true]{tocline}{subsection}
         % DRAFT: delete this line, and the matching footer block,
         % at release.
         \usepackage{eso-pic}
