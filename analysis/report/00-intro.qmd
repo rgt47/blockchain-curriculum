@@ -378,6 +378,11 @@ book has tried to meet for a public-health audience.
 
 Read alongside this book, at whatever depth suits you:
 
+- **Bitcoin: A Peer-to-Peer Electronic Cash System**
+  [@nakamoto2008bitcoin], the nine-page paper that introduced the
+  design, published under a pseudonym. We recommend it as the first
+  reading. A reader new to the subject can follow the main argument
+  now and return to its probability calculation with @sec-pow.
 - **Bitcoin and Cryptocurrency Technologies** [@narayanan2016bitcoin],
   the rigorous Princeton textbook, as the closest technical companion.
 - **Mastering Bitcoin** [@antonopoulos2017mastering] and **Mastering

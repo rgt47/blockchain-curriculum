@@ -890,7 +890,7 @@ ggplot(lc, aes(pop_share, wealth_share)) +
   coord_equal() +
   labs(x = 'cumulative share of addresses',
        y = 'cumulative share of wealth',
-       title = 'Lorenz curve of on-chain balances (SYNTHETIC)')
+       title = 'Lorenz curve (SYNTHETIC)')
 ```
 
 The curve bows far below the diagonal. The poorest
@@ -1354,6 +1354,141 @@ ggplot(cal_compare, aes(mean_prob, observed, colour = forecaster)) +
   book_theme
 ```
 
+### Real forecasts: prediction markets
+
+The two logs above are simulated. Prediction markets
+supply a large collection of real forecasts. In such a
+market a contract pays one dollar if an event occurs and
+nothing otherwise. A price of 70 cents is therefore
+commonly read as a probability of 0.70. Whether that
+reading is justified is a question about calibration, and
+it can be tested.
+
+@le2026crowd tested it with 353 million trades on two
+exchanges, Kalshi and Polymarket, up to the end of 2025.
+The work is a preprint and has not, as far as we know, been
+peer reviewed. We use its published results for Kalshi,
+where contracts were sorted into six subject areas. The
+expected calibration error, `ece`, is the average distance
+between price and observed frequency across price bins.
+
+The Brier score can be divided into three parts:
+
+$$
+\text{Brier} = \text{reliability} -
+  \text{resolution} + \text{uncertainty}.
+$$
+
+Reliability measures miscalibration, so a smaller value is
+better. Resolution measures how well the forecasts separate
+events that occur from events that do not, so a larger
+value is better. Uncertainty is $\bar{o}(1 - \bar{o})$, the
+score from quoting the base rate. The preprint reports the
+first two parts, and we obtain the third by subtraction.
+
+```{r}
+#| label: market-brier
+# Le (2026), Table 6: Kalshi, weighted by contracts traded.
+markets <- tibble::tribble(
+  ~area,           ~brier, ~ece,  ~reliability, ~resolution,
+  'Politics',      0.119,  0.117, 0.024,        0.147,
+  'Entertainment', 0.160,  0.022, 0.001,        0.087,
+  'Finance',       0.156,  0.016, 0.000,        0.083,
+  'Weather',       0.172,  0.016, 0.000,        0.057,
+  'Sports',        0.185,  0.008, 0.000,        0.063,
+  'Crypto',        0.174,  0.007, 0.000,        0.073
+)
+
+market_skill <- markets |>
+  mutate(uncertainty = brier - reliability + resolution,
+         skill = 1 - brier / uncertainty) |>
+  select(area, brier, ece, uncertainty, skill) |>
+  arrange(brier)
+print(as.data.frame(market_skill), digits = 3, row.names = FALSE)
+```
+
+Political markets have the lowest Brier score, 0.119, and
+the highest skill, 0.51. They also have the largest
+calibration error, 0.117, which is more than five times
+that of any other area. The two findings do not conflict.
+Political prices separated the events that occurred from
+those that did not better than prices in any other area.
+The prices themselves were nonetheless poor probabilities.
+A Brier score reported alone would have hidden this.
+
+The direction of the error can be read from a calibration
+slope. The method regresses the outcome on the forecast
+with both on the log-odds scale [@cox1958binary]. It is the
+same slope that is reported when a clinical risk model is
+validated in new patients:
+
+$$
+\text{logit}\, P(o_i = 1) = a + b\, \text{logit}(p_i).
+$$
+
+A slope of one, with an intercept $a$ of zero, indicates
+calibration. A slope below one indicates forecasts that are
+too extreme. A slope above one indicates forecasts that are
+too close to one half. @fig-market-slopes draws the curve
+implied by three of the published slopes.
+
+```{r}
+#| label: fig-market-slopes
+#| fig-cap: 'Calibration curves implied by three published slopes
+#|   for Kalshi prices (Le, 2026, Table 4). The curves use the slope
+#|   alone and set the intercept to zero. The dashed line is perfect
+#|   calibration.'
+#| fig-height: 6
+recalibrate <- function(price, slope) {
+  plogis(slope * qlogis(price))
+}
+
+slopes <- tibble::tribble(
+  ~market,                          ~slope,
+  'Politics, 2 to 7 days before',   1.83,
+  'Sports, 2 to 7 days before',     1.04,
+  'Weather, final hour',            0.69
+)
+
+market_curves <- slopes |>
+  tidyr::expand_grid(price = seq(0.05, 0.95, by = 0.01)) |>
+  mutate(implied = recalibrate(price, slope))
+
+ggplot(market_curves, aes(price, implied, colour = market)) +
+  geom_abline(linetype = 2, colour = 'grey60') +
+  geom_line(linewidth = 0.8) +
+  scale_colour_manual(values = PAL[1:3]) +
+  coord_equal(xlim = c(0, 1), ylim = c(0, 1)) +
+  labs(x = 'market price', y = 'implied probability',
+       colour = NULL) +
+  guides(colour = guide_legend(ncol = 1)) +
+  book_theme
+
+round(recalibrate(0.70, c(politics = 1.83, sports = 1.04,
+                          weather = 0.69)), 2)
+```
+
+A political contract priced at 70 cents, two to seven days
+before the event, corresponds to a probability of about
+0.82. Weather prices in the final hour err in the opposite
+direction, and 70 cents corresponds to about 0.64. Sports
+prices need almost no correction. The question 'are
+prediction markets calibrated?' therefore has no single
+answer. It depends on the subject and on the time remaining.
+
+Three cautions apply. First, trades are not independent.
+Many trades concern one contract, and several contracts can
+concern one election. The number of trades therefore greatly
+overstates the number of independent observations. Second,
+the weighting changes the estimate. In a separate preprint
+on Polymarket, contracts priced below ten cents lost 6.3
+cents per dollar when every contract counted equally. They
+gained 4.1 cents when related contracts were first grouped
+by event [@cardozo2026longshot]. This is the familiar choice
+of the unit of analysis in clustered data. Third, these are
+tier-two empirical claims about particular exchanges and
+years, and they may not hold elsewhere.
+
 ## Worked example: an audit in six numbers
 
 We now assemble the chapter's instruments into a
@@ -1658,6 +1793,16 @@ misfit in exactly the stress episodes that matter.
    decision rule that would classify the yield as
    Ponzi-like, and name one way the schema could be
    gamed.
+
+7. **Recalibrating a market (quantitative).** A disease
+   forecasting market quotes 0.80 for an event. Compute
+   the implied probability for calibration slopes of
+   0.69, 1.00, and 1.83, with a zero intercept. Then
+   simulate 200 events with five related contracts each,
+   and estimate the slope by logistic regression. Compare
+   the usual standard error with one from a bootstrap
+   that resamples whole events, and explain the
+   difference.
 
 ::: {.callout-note}
 ## Recommended reading

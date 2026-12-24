@@ -124,6 +124,12 @@ format:
         \usepackage{fontspec}
         \usepackage{graphicx}
         \setmonofont{DejaVu Sans Mono}[Scale=0.9]
+        % The text block holds 62 characters of code at normal size
+        % and 72 at footnote size. Longer lines wrap with an arrow.
+        \usepackage{fvextra}
+        \fvset{fontsize=\footnotesize,breaklines=true,breakanywhere=true,breaknonspaceingroup=true}
+        \AtBeginDocument{%
+          \RecustomVerbatimEnvironment{verbatim}{Verbatim}{}}
         % DRAFT: delete this line, and the matching footer block,
         % at release.
         \usepackage{eso-pic}
@@ -131,6 +137,7 @@ format:
 
 filters:
   - _filters/contents-html-only.lua
+  - _filters/fit-pdf-figures.lua
 
 bibliography: references.bib
 csl: https://www.zotero.org/styles/apa

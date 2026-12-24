@@ -1389,9 +1389,9 @@ is the instrument by which that judgment is made.
    result as a statement about which assumption in the
    skeptic's-reflex callout is doing the work.
 
-4. **Correlated-loss tail (quantitative).** Using
-   `simulate_restaking_loss`, plot the probability of a
-   joint loss exceeding thirty percent as a function of
+4. **Correlated-loss tail (quantitative).** Plot the
+   probability of a joint loss exceeding thirty percent,
+   using `simulate_restaking_loss`, as a function of
    correlation $\rho \in [0, 0.9]$, holding the marginal
    slashing probability fixed at $0.05$. Fit or describe
    the shape of the curve and identify the correlation

@@ -6,8 +6,12 @@
 > sources labeled R in Phase 1 were reopened before use. Phase 2
 > has also been made. It includes the short signature notice of section 5.1,
 > the dated page of section 7, and removal of the `source-rmd/` mentions.
-> Phases 3 and 4 have not begun. File names and line numbers refer to the chapters as they stood
+> Phase 3 has not begun. File names and line numbers refer to the chapters as they stood
 > on 21 December 2026, before the corrections.
+>
+> **Status, 23 December 2026.** Items 1 and 6 of Phase 4 have been made. Item 1
+> uses Tables 4 and 6 of arXiv:2602.19520, which were read in the paper. The
+> data in that preprint end in December 2025. Items 2 to 5 have not begun.
 >
 > **Addition to item 1.1.** Section 11 of Nakamoto (2008) gives five
 > confirmations, not six, for q = 0.10 and a tolerance of 0.1 percent. The
